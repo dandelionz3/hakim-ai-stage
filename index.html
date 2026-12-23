@@ -218,7 +218,7 @@ function jalanSebentar(){
 const sudah=new Set(JSON.parse(sessionStorage.getItem('fb-stage-seen')||'[]'));
 async function poll(){
   try{
-    const r=await fetch('events.json?t='+Date.now(),{cache:'no-store'});
+    const r=await fetch((location.search.includes('live=1')?'https://raw.githubusercontent.com/dandelionz3/hakim-ai-stage/main/events.json':'events.json')+'?t='+Date.now(),{cache:'no-store'});
     if(r.ok){
       const daftar=await r.json();
       for(const ev of daftar){
