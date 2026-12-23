@@ -25,9 +25,9 @@ export const KONFIG_RIG = {
     label:{band:[0.245,0.355],halfBand:0.080,halfMid:0.098,halfLow:0.090,midUntil:0.40},
     cleanup:{frontJeans:[0.54,0.86],sideWhite:1,sideJeans:[0.82,[52,78,108]]},
     rest:[[[ -0.085,0.275],[-0.190,0.295],[-0.285,0.300]],[[0.085,0.275],[0.190,0.295],[0.285,0.300]]],
-    restSide:[[-0.175,0.295],[-0.195,0.42],[-0.21,0.53]],
-    restBack:[[[-0.127,0.29],[-0.217,0.42],[-0.292,0.55]],[[0.013,0.29],[0.103,0.42],[0.178,0.55]]],
-    split:0.36, flags:{} },
+    restSide:[[-0.116,0.30],[-0.152,0.42],[-0.188,0.53]],
+    restBack:[[[-0.127,0.29],[-0.217,0.42],[-0.292,0.55]],[[0.127,0.29],[0.217,0.42],[0.292,0.55]]],
+    split:0.36, flags:{fillHalf:0.088} },
   hijab: { nama:'Sari',
     human:{ joints:J(0.53,0.42,0.22,[0.34,0.275],[0.4,0.38],[0.43,0.485],0.5,0.2,[0.15,0.545],[0.16,0.73],[0.17,0.93]),
       segmentation:{upperArmRadius:0.043,forearmRadius:0.04,handRadius:0.05,handLength:0.05,legRadius:0.06,legTopSide:0.01,legTopFront:0.01},
@@ -39,7 +39,7 @@ export const KONFIG_RIG = {
     rest:[[[-0.100,0.269],[-0.210,0.277],[-0.318,0.280]],[[0.100,0.269],[0.210,0.277],[0.318,0.280]]],
     restSide:[[-0.030,0.265],[-0.026,0.376],[-0.022,0.517]],
     restBack:[[[-0.105,0.256],[-0.165,0.382],[-0.215,0.501]],[[0.105,0.256],[0.165,0.382],[0.215,0.501]]],
-    split:0.36, flags:{fillKolom:true} },
+    split:0.36, flags:{fillKolom:true,fillHalf:0.103} },
   uban: { nama:'Pak Dodi',
     human:{ joints:J(0.55,0.43,0.23,[0.34,0.285,-0.06],[0.4,0.384,-0.06],[0.43,0.468,-0.06],0.53,0.25,[0.20,0.535,-0.06],[0.24,0.78,-0.05],[0.26,0.94,-0.065]),
       segmentation:{upperArmRadius:0.045,forearmRadius:0.04,handRadius:0.05,handLength:0.05,legRadius:0.082,legTopSide:0.01,legTopFront:0.01},
@@ -51,8 +51,8 @@ export const KONFIG_RIG = {
     sideLabel:'dodi',
     rest:[[[-0.105,0.285],[-0.210,0.295],[-0.300,0.300]],[[0.105,0.285],[0.210,0.295],[0.300,0.300]]],
     restSide:[[-0.135,0.29],[-0.175,0.42],[-0.205,0.535]],
-    restBack:[[[-0.123,0.29],[-0.210,0.42],[-0.280,0.55]],[[0.009,0.29],[0.094,0.42],[0.165,0.55]]],
-    split:0.36, flags:{fillDodi:true,alphaPaint:220} },
+    restBack:[[[-0.123,0.29],[-0.210,0.42],[-0.280,0.55]],[[0.123,0.29],[0.210,0.42],[0.280,0.55]]],
+    split:0.36, flags:{fillDodi:true,alphaPaint:220,fillHalf:0.103} },
   kuning: { nama:'Rina',
     human:{ joints:J(0.545,0.42,0.255,[0.39,0.295],[0.55,0.425],[0.65,0.542],0.53,0.28,[0.24,0.555],[0.26,0.735],[0.30,0.915]),
       segmentation:{upperArmRadius:0.036,forearmRadius:0.031,handRadius:0.036,handLength:0.045,legRadius:0.062,legTopSide:0.01,legTopFront:0.01},
@@ -63,7 +63,7 @@ export const KONFIG_RIG = {
     rest:[[[-0.090,0.295],[-0.225,0.305],[-0.345,0.310]],[[0.090,0.295],[0.225,0.305],[0.345,0.310]]],
     restSide:[[-0.032,0.305],[-0.034,0.44],[-0.031,0.555]],
     restBack:[[[-0.090,0.31],[-0.155,0.45],[-0.205,0.565]],[[0.090,0.31],[0.155,0.45],[0.205,0.565]]],
-    split:0.45, flags:{ponytailFill:true} },
+    split:0.45, flags:{ponytailFill:true,fillHalf:0.090} },
 };
 
 const alphaBox=(frame)=>{const{width:w,height:h}=frame,d=frame.imageData.data;let x0=w,y0=h,x1=-1,y1=-1;
@@ -169,11 +169,13 @@ export async function buatRigWarga(id){
       for(let y=0;y<fr.height;y++)for(let x=0;x<fr.width;x++){
         if(!opaque(fr,x,y))continue; const i=y*fr.width+x, fy=(y-y0)/H; let lbl=0;
         for(const [l,pts,rad] of arms) for(let k=0;k<pts.length-1;k++) if(distSeg(x,y,pts[k],pts[k+1])<rad*H) lbl=l;
-        if(lbl)ov[i]=lbl; else if(fy>0.22&&fy<0.565)ov[i]=1;
+        const d=fr.imageData.data, pp=i*4;
+        const skin=d[pp]>150&&d[pp+1]>90&&d[pp+2]<175&&d[pp]>d[pp+1]+40;
+        if(lbl)ov[i]=lbl; else if(skin&&fy>0.45&&fy<0.65)ov[i]=5; else if(fy>0.22&&fy<0.565)ov[i]=1;
       } fr.labelOverride=ov;};
-    mk(frames[1],[[4,[P(-0.030,0.265),P(-0.026,0.376),P(-0.022,0.517),P(-0.020,0.585)],0.042]]);
-    mk(frames[2],[[4,[P(-0.105,0.256),P(-0.165,0.382),P(-0.215,0.501),P(-0.238,0.575)],0.042],
-                  [5,[P(0.105,0.256),P(0.165,0.382),P(0.215,0.501),P(0.238,0.575)],0.042]]);
+    mk(frames[1],[[4,[P(-0.030,0.265),P(-0.026,0.376),P(-0.022,0.517),P(-0.021,0.560)],0.037]]);
+    mk(frames[2],[[5,[P(-0.105,0.256),P(-0.165,0.382),P(-0.215,0.501),P(-0.232,0.555)],0.037],
+                  [4,[P(0.105,0.256),P(0.165,0.382),P(0.215,0.501),P(0.232,0.555)],0.037]]);
   }
   if(cfg.sideLabel==='dodi'){ // kaos TORSO, kulit lengan ARM_L, tangan jauh ARM_R
     const side=frames[1], ov=new Uint8Array(side.width*side.height), sd=side.imageData.data;
@@ -192,13 +194,97 @@ export async function buatRigWarga(id){
     }
     side.labelOverride=ov;
   }
+  { // FIX sepatu dobel + seam kaki samping + streak lengan belakang
+    const side=frames[1], sd=side.imageData.data;
+    // celah transparan sempit antar-kaki celana samping diisi warna tepi digelapkan
+    // (seam putih vertikal di antara kaki dekat/jauh saat jalan)
+    for(let y=Math.round(y0+0.55*H);y<Math.round(y0+0.93*H);y++){
+      let x=0;
+      while(x<side.width){
+        if(sd[(y*side.width+x)*4+3]>40){x++;continue;}
+        let x1=x; while(x1<side.width&&sd[(y*side.width+x1)*4+3]<=40)x1++;
+        const lebar=x1-x;
+        if(x>0&&x1<side.width&&lebar<=14){
+          const pl=(y*side.width+x-1)*4, pr=(y*side.width+x1)*4;
+          for(let xx=x;xx<x1;xx++){const p=(y*side.width+xx)*4;
+            for(let c=0;c<3;c++)sd[p+c]=(sd[pl+c]+sd[pr+c])*0.42; sd[p+3]=255;}
+        }
+        x=x1;
+      }
+    }
+    side.canvas.getContext('2d').putImageData(side.imageData,0,0);
+    // sepatu samping: sprite memuat DUA sepatu (dekat utuh + jauh bergeser kanan-atas).
+    // Label bersama LEGS dicopy ke kaki jauh sehingga tiap kaki membawa dua sepatu.
+    // Hapus sepatu jauh (kanan-atas garis diagonal oklusi), rekonstruksi ujung sepatu
+    // dekat dengan stretch cermin, supaya copy kaki jauh membawa SATU sepatu utuh.
+    let sL=side.width,sR=-1;
+    for(let y=Math.round(y0+0.90*H);y<=Math.round(y0+H);y++)
+      for(let x=0;x<side.width;x++)if(sd[(y*side.width+x)*4+3]>40){sL=Math.min(sL,x);sR=Math.max(sR,x);}
+    if(sR>sL){
+      const yA=y0+0.905*H, yB=y0+H, splitTop=sL+0.45*(sR-sL), splitBot=sR-6;
+      const nearW=0.70*(sR-sL);
+      for(let y=Math.round(yA);y<=Math.round(yB)&&y<side.height;y++){
+        const t=(y-yA)/((yB-yA)||1);
+        const split=splitTop+(splitBot-splitTop)*t;
+        const targetX=sL+nearW*(0.80+0.20*Math.sin(Math.PI*Math.min(1,t*1.12)));
+        for(let x=Math.floor(split)+1;x<side.width;x++){
+          const p=(y*side.width+x)*4;
+          if(x<=targetX){
+            const sx=Math.max(sL,Math.round(split-(x-split)*0.55));
+            const sp=(y*side.width+sx)*4;
+            if(sd[sp+3]>40){for(let c=0;c<3;c++)sd[p+c]=sd[sp+c];sd[p+3]=255;continue;}
+          }
+          sd[p+3]=0;
+        }
+      }
+      side.canvas.getContext('2d').putImageData(side.imageData,0,0);
+    }
+    // lengan samping Budi/Rina: label manual berbasis kulit + strip bawah lengan baju.
+    // Kapsul otomatis memasukkan seluruh lengan baju; saat lengan mengayun, segitiga
+    // lengan baju lepas dari torso. Kulit saja yang ikut bone, lengan baju tetap torso.
+    if(id==='merah'||id==='kuning'){
+      const ov=side.labelOverride||new Uint8Array(side.width*side.height);
+      const armDx=cfg.restSide[1][0];
+      for(let y=0;y<side.height;y++)for(let x=0;x<side.width;x++){
+        const i=y*side.width+x, p=i*4;
+        if(sd[p+3]<=40)continue;
+        const fy=(y-y0)/H, dx=(x-cx)/H;
+        const skin=sd[p]>150&&sd[p+1]>90&&sd[p+2]<175&&sd[p]>sd[p+1]+40;
+        if(skin&&fy>0.335&&fy<0.63&&dx<armDx+0.065&&dx>armDx-0.11)ov[i]=4;
+        else if(skin&&fy>0.45&&fy<0.65&&dx>=armDx+0.065)ov[i]=5;
+        else if(fy>0.30&&fy<=0.355&&dx<armDx+0.055&&dx>armDx-0.075)ov[i]=4;
+      }
+      side.labelOverride=ov;
+    }
+    // lengan belakang: kapsul manual mengikuti restBack (+tangan) supaya jari tidak
+    // jadi streak tipis; Sari sudah punya label belakang sendiri.
+    if(cfg.sideLabel!=='sari'){
+      const back=frames[2], bov=new Uint8Array(back.width*back.height);
+      const P=(dx,fy)=>({x:cx+dx*H,y:y0+fy*H});
+      const arms=[[5,cfg.restBack[0]],[4,cfg.restBack[1]]].map(([l,pts])=>{ // view belakang: kiri karakter di kanan penonton
+        const pp=pts.map(([dx,fy])=>P(dx,fy));
+        const ex=pp[2].x-pp[1].x, ey=pp[2].y-pp[1].y, el=Math.hypot(ex,ey)||1;
+        pp.push({x:pp[2].x+ex/el*0.032*H,y:pp[2].y+ey/el*0.032*H});
+        return [l,pp];
+      });
+      for(let y=0;y<back.height;y++)for(let x=0;x<back.width;x++){
+        if(!opaque(back,x,y))continue;
+        const i=y*back.width+x, fy=(y-y0)/H; let lbl=0;
+        for(const[l,pts]of arms)for(let k=0;k<pts.length-1;k++)
+          if(distSeg(x,y,pts[k],pts[k+1])<0.033*H)lbl=l;
+        if(lbl)bov[i]=lbl;
+        else if(fy>0.20&&fy<0.56&&Math.abs(x-cx)<cfg.label.halfMid*H)bov[i]=1;
+      }
+      back.labelOverride=bov;
+    }
+  }
   { // rest piksel lengan per sudut; panjang segmen depan = panjang bone FK
     const P=(dx,fy)=>[cx+dx*H,y0+fy*H];
     const arm=(a)=>({shoulder:P(a[0][0],a[0][1]),elbow:P(a[1][0],a[1][1]),wrist:P(a[2][0],a[2][1])});
     profile.spriteArmRest=[
       {maxDeg:45,L:arm(cfg.rest[0]),R:arm(cfg.rest[1])},
       {maxDeg:135,L:arm(cfg.restSide),R:arm(cfg.restSide)},
-      {maxDeg:180,L:arm(cfg.restBack[0]),R:arm(cfg.restBack[1])}];
+      {maxDeg:180,L:arm(cfg.restBack[1]),R:arm(cfg.restBack[0])}]; // belakang: L karakter tampil di kanan
     profile.armOwnerSplitFront=cfg.split;
   }
   profile.cloth={mode:'colors',colors:[],tolerance:0};
@@ -209,9 +295,9 @@ export async function buatRigWarga(id){
     joget:{duration:1,loop:true,mask:['armL','armR','root','neck'],keys:[
       {t:0,pose:{shoulderAbdL:70,shoulderAbdR:50,elbowFlexL:20,elbowFlexR:35,rootY:0.04,neckRoll:0,plantL:1,plantR:1}},
       {t:0.5,pose:{shoulderAbdL:50,shoulderAbdR:70,elbowFlexL:35,elbowFlexR:20,rootY:0,neckRoll:0,plantL:1,plantR:1}}]},
-    bicara:{duration:0.9,loop:true,mask:['armR','neck'],keys:[
-      {t:0,pose:{shoulderAbdR:38,elbowFlexR:55,neckRoll:4,plantR:1}},
-      {t:0.45,pose:{shoulderAbdR:52,elbowFlexR:30,neckRoll:-4,plantR:1}}]},
+    bicara:{duration:0.9,loop:true,mask:['armR','neck','root'],keys:[
+      {t:0,pose:{shoulderAbdR:34,shoulderFlexR:16,elbowFlexR:62,neckRoll:4,neckPitch:3,rootY:0,plantR:1}},
+      {t:0.45,pose:{shoulderAbdR:56,shoulderFlexR:34,elbowFlexR:26,neckRoll:-4,neckPitch:-3,rootY:0.014,plantR:1}}]},
     tunjuk:{duration:1.1,loop:true,mask:['armR'],keys:[
       {t:0,pose:{shoulderFlexR:62,shoulderAbdR:12,elbowFlexR:8,plantR:1}},
       {t:0.5,pose:{shoulderFlexR:72,elbowFlexR:22,plantR:1}}]},
@@ -225,10 +311,13 @@ export async function buatRigWarga(id){
 // arah: 1 kanan, -1 kiri (jalan). kecepatan: 0..1 intensitas jalan.
 export function gambarRig(ctx,rig,dt,mode,arah,kecepatan){
   const {hero,frames}=rig;
-  hero.update(dt,{},{width:10000,height:10000});
+  // JANGAN hero.update(): tanpa input gerak ia menurunkan walkIntensity dt*7.5,
+  // lebih cepat dari kenaikan dt*6 di bawah, jadi intensitas jalan mentok ~0,2
+  // dan kaki nyaris tidak mengayun (sepatu tampak dobel diam). Cukup jam+animator.
+  hero.time+=dt; hero.animator.update(dt);
   const targetHadap=mode==='jalan'?(arah>0?90:270):mode==='belakang'?180:0;
   let d=((targetHadap-hero.facingDeg+540)%360)-180;
-  hero.facingDeg=(hero.facingDeg+d*Math.min(1,dt*7)+360)%360;
+  hero.facingDeg=(hero.facingDeg+d*Math.min(1,dt*9)+360)%360;
   if(mode==='jalan'){
     hero.walkIntensity=Math.min(1,hero.walkIntensity+dt*6);
     hero.walkPhase=(hero.walkPhase+dt*(5.2+3.4*kecepatan))%(Math.PI*2);
@@ -237,19 +326,36 @@ export function gambarRig(ctx,rig,dt,mode,arah,kecepatan){
   if(anim&&rig.anim!==anim){hero.stop();hero.play(anim);rig.anim=anim;}
   if(!anim&&rig.anim){hero.stop();rig.anim=null;}
   const st=hero.getActiveFrameState();
-  const img=hero.rig.renderPose(st.frame,hero.currentPose(),st.normAngle);
+  const pose=hero.currentPose();
+  // Putaran halus: di antara dua sudut sprite (0/90/180) crossfade kedua frame
+  // + squash horizontal di tengah putaran, bukan pop ganti frame di 45/135 derajat.
+  const lookup=st.normAngle>180?360-st.normAngle:st.normAngle;
+  const sudut=[0,90,180];
+  let i0=0; while(i0<2&&lookup>sudut[i0+1])i0++;
+  const tPutar=Math.max(0,Math.min(1,(lookup-sudut[i0])/90));
+  const campur=false; // crossfade dicoba: wajah dobel hantu; squash saja lebih bersih
+  const lapisan=[[st.frame,1]];
   if(!rig.off){rig.off=document.createElement('canvas');}
-  if(rig.off.width!==img.width||rig.off.height!==img.height){rig.off.width=img.width;rig.off.height=img.height;}
-  rig.off.getContext('2d').putImageData(img,0,0);
-  const W=ctx.canvas.width,Hh=ctx.canvas.height,pad=img.pad||0;
-  const skala=Math.min(W/(st.frame.width+pad*0.6),Hh/(st.frame.height+pad*0.35));
-  const dw=img.width*skala,dh=img.height*skala;
+  if(!rig.off2){rig.off2=document.createElement('canvas');}
+  const offs=[rig.off,rig.off2];
+  const W=ctx.canvas.width,Hh=ctx.canvas.height;
   ctx.clearRect(0,0,W,Hh);
-  ctx.save();
-  ctx.translate(W/2,Hh);
-  if(st.flipX)ctx.scale(-1,1);
-  // kaki di dasar canvas: frame 75% anchor + footOffset
-  const kakiY=(st.frame.height*0.75+pad+hero.footOffset)*skala;
-  ctx.drawImage(rig.off,-dw/2,-kakiY,dw,dh);
-  ctx.restore();
+  lapisan.forEach(([frame,alpha],li)=>{
+    const img=hero.rig.renderPose(frame,pose,st.normAngle);
+    const off=offs[li];
+    if(off.width!==img.width||off.height!==img.height){off.width=img.width;off.height=img.height;}
+    off.getContext('2d').putImageData(img,0,0);
+    const pad=img.pad||0;
+    const skala=Math.min(W/(frame.width+pad*0.6),Hh/(frame.height+pad*0.35));
+    const dw=img.width*skala,dh=img.height*skala;
+    ctx.save();
+    ctx.globalAlpha=campur?(alpha*alpha*(3-2*alpha)):1; // smoothstep
+    ctx.translate(W/2,Hh);
+    const squash=1-0.32*Math.sin(Math.PI*tPutar); // tersempit di tengah putaran saat frame berganti
+    ctx.scale((st.flipX?-1:1)*squash,1);
+    // kaki di dasar canvas: frame 75% anchor + footOffset
+    const kakiY=(frame.height*0.75+pad+hero.footOffset)*skala;
+    ctx.drawImage(off,-dw/2,-kakiY,dw,dh);
+    ctx.restore();
+  });
 }

@@ -957,7 +957,7 @@ export class SkeletalRig {
           // PATCH Rina: ponytail kanan terpotong lengan T; slice rambut di belakang
           // lengan diisi dari rambut gelap tepat di atas/bawah band lengan.
           const dxC = x - centerX;
-          if (ponytailFill && dxC > 0.115 * charH && dxC < 0.215 * charH && lookupDeg < 45) {
+          if (ponytailFill && dxC > 0.085 * charH && dxC < 0.215 * charH && lookupDeg < 45) {
             let syFill = -1;
             for (let k = 1; k <= fillScan; k++) {
               const yy = y - k;
@@ -973,7 +973,7 @@ export class SkeletalRig {
               if (isBody(labels[ii]) && src[pp] < 165 && src[pp + 1] < 125) { syBelow = yy; break; }
             }
             if (syFill < 0 || syBelow < 0) continue;
-            const syTex = y - Math.round(0.07 * charH);
+            const syTex = y - Math.round(0.04 * charH); // PATCH fix: offset tekstur ponytail lebih kecil, seam lebih samar
             if (syTex < 0) continue;
             const tp = (syTex * w + x) * 4;
             if (!(src[tp] < 185 && src[tp + 1] < 145 && src[tp + 3] > 160)) continue;
@@ -983,7 +983,7 @@ export class SkeletalRig {
             labels[idx] |= 0x80;
             continue;
           }
-          if (Math.abs(x - centerX) > 0.115 * charH) continue;
+          if (Math.abs(x - centerX) > (this.profile.fillHalf ?? 0.115) * charH) continue; // PATCH fix: fill selebar torso asli, bukan 0.115 tetap (stub bahu/takik ketiak)
           const dir = x < centerX ? 1 : -1;
           let sxFill = -1;
           for (let k = 1; k <= fillScan; k++) {
@@ -1302,7 +1302,7 @@ export class SkeletalRig {
       { chain: 'armL', label: LBL.ARM_L, near: leftArmNear, depth: depthOf(['elbowL', 'wristL']) },
       { chain: 'armR', label: LBL.ARM_R, near: !leftArmNear, depth: depthOf(['elbowR', 'wristR']) }
     ].filter((a) => a.near || seg.farArmVisible);
-    const inFront = (a) => a.depth > bodyDepth + 4 * u || (a.near && seg.sideWeight > 0.4);
+    const inFront = (a) => backView || a.depth > bodyDepth + 4 * u || (a.near && seg.sideWeight > 0.4); // PATCH fix: view belakang lengan di sisi badan, jangan tertutup fill torso
     const front = arms.filter(inFront).sort((a, b) => a.depth - b.depth);
     const behind = arms.filter((a) => !inFront(a)).sort((a, b) => a.depth - b.depth);
     const ownLegLabel = leftLegNear ? LBL.LEG_L : LBL.LEG_R;
@@ -1319,7 +1319,7 @@ export class SkeletalRig {
     } else if (seg.sharedLegs) {
       // overlapping legs: the far leg is a darkened copy of the shared pixels, plus any pixels
       // marked as the far leg (a far foot that is still visible behind the near one)
-      paint(farLeg, [LBL.LEGS], { shade: 0.72 });
+      paint(farLeg, [LBL.LEGS], { shade: 0.90 }); // PATCH fix: 0.72 bikin kaki jauh cokelat gelap (kulit Rina)
       paint(farLeg, [leftLegNear ? LBL.LEG_R : LBL.LEG_L]);
     } else {
       paint(farLeg, [leftLegNear ? LBL.LEG_R : LBL.LEG_L]);
