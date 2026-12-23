@@ -24,6 +24,7 @@ jobs:
           CHROME=$(which google-chrome || which chromium-browser || which chromium)
           $CHROME --no-sandbox --no-first-run --disable-translate --disable-features=Translate,TranslateUI --lang=id-ID --disable-dev-shm-usage --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --user-data-dir=/tmp/chrome-stage --autoplay-policy=no-user-gesture-required --kiosk --window-size=720,1280 "http://127.0.0.1:8765/panggung3d.html?test=1" &
           sleep 8
+          DISPLAY=:99 xdotool mousemove 719 1279 || true
           ffmpeg -y -f x11grab -video_size 720x1280 -framerate 30 -i :99 -f pulse -i stage.monitor -t 40 -c:v libx264 -preset veryfast -pix_fmt yuv420p -r 30 -g 60 -c:a aac -ar 48000 -ac 2 tes.mp4 2>ffmpeg.log || tail -30 ffmpeg.log
           ls -la tes.mp4
           ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -of csv tes.mp4
