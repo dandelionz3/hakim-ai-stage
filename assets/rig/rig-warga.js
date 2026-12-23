@@ -18,20 +18,20 @@ const J = (pelvis, spine, neck, sh, el, wr, tab, cape, hip, knee, ankle) => ({
 
 export const KONFIG_RIG = {
   merah: { nama:'Budi',
-    human:{ joints:J(0.53,0.41,0.15,[0.34,0.19],[0.4,0.36],[0.43,0.51],0.5,0.2,[0.15,0.54],[0.16,0.76],[0.17,0.955]),
+    human:{ joints:J(0.53,0.41,0.15,[0.34,0.19],[0.4,0.36],[0.43,0.51],0.5,0.2,[0.15,0.54],[0.16,0.74],[0.17,0.955]),
       segmentation:{upperArmRadius:0.045,forearmRadius:0.04,handRadius:0.05,handLength:0.05,legRadius:0.075,legTopSide:0.01,legTopFront:0.01},
-      gait:{hipAmplitude:0.36,kneeFlex:1.02,armSwing:0.48,lean:0.100,elbowFlex:0.42,pelvisYaw:0.14,bob:0.034,sway:0.060,pelvisRoll:0.060} },
+      gait:{hipAmplitude:0.36,kneeFlex:1.08,armSwing:0.58,lean:0.100,elbowFlex:0.42,pelvisYaw:0.14,bob:0.034,sway:0.060,pelvisRoll:0.060} },
     arm:[[0.085,0.275],[0.121,0.376],[0.153,0.465]],
     label:{band:[0.245,0.355],halfBand:0.080,halfMid:0.098,halfLow:0.090,midUntil:0.40},
     cleanup:{frontJeans:[0.54,0.86],sideWhite:1,sideJeans:[0.82,[52,78,108]]},
     rest:[[[ -0.085,0.275],[-0.190,0.295],[-0.285,0.300]],[[0.085,0.275],[0.190,0.295],[0.285,0.300]]],
-    restSide:[[-0.116,0.30],[-0.152,0.42],[-0.188,0.53]],
-    restBack:[[[-0.127,0.29],[-0.217,0.42],[-0.292,0.55]],[[0.127,0.29],[0.217,0.42],[0.292,0.55]]],
-    split:0.36, flags:{fillHalf:0.088} },
+    restSide:[[-0.048,0.30],[-0.075,0.42],[-0.105,0.53]], frameDX:[0,28,24],
+    restBack:[[[-0.069,0.29],[-0.159,0.42],[-0.234,0.55]],[[0.069,0.29],[0.159,0.42],[0.234,0.55]]],
+    split:0.36, flags:{fillHalf:0.105,fillSatuSisi:true,farLegShade:0.82,fillShade:0.94,fillMaxYFrac:0.46} },
   hijab: { nama:'Sari',
     human:{ joints:J(0.53,0.42,0.22,[0.34,0.275],[0.4,0.38],[0.43,0.485],0.5,0.2,[0.15,0.545],[0.16,0.73],[0.17,0.93]),
       segmentation:{upperArmRadius:0.043,forearmRadius:0.04,handRadius:0.05,handLength:0.05,legRadius:0.06,legTopSide:0.01,legTopFront:0.01},
-      gait:{hipAmplitude:0.34,kneeFlex:1.0,armSwing:0.48,lean:0.090,elbowFlex:0.40,pelvisYaw:0.13,bob:0.030,sway:0.065,pelvisRoll:0.065} },
+      gait:{hipAmplitude:0.34,kneeFlex:1.04,armSwing:0.52,lean:0.090,elbowFlex:0.40,pelvisYaw:0.13,bob:0.030,sway:0.065,pelvisRoll:0.065} },
     torsoEdge:[-0.108,0.112],
     arm:[[0.100,0.275],[0.128,0.380],[0.150,0.485]],
     label:{band:[0.230,0.325],halfBand:0.095,halfMid:0.095,halfLow:0.095,midUntil:0.40,torsoFull:true},
@@ -41,22 +41,22 @@ export const KONFIG_RIG = {
     restBack:[[[-0.105,0.256],[-0.165,0.382],[-0.215,0.501]],[[0.105,0.256],[0.165,0.382],[0.215,0.501]]],
     split:0.36, flags:{fillKolom:true,fillHalf:0.103} },
   uban: { nama:'Pak Dodi',
-    human:{ joints:J(0.55,0.43,0.23,[0.34,0.285,-0.06],[0.4,0.384,-0.06],[0.43,0.468,-0.06],0.53,0.25,[0.20,0.535,-0.06],[0.24,0.78,-0.05],[0.26,0.94,-0.065]),
+    human:{ joints:J(0.55,0.43,0.23,[0.34,0.285],[0.4,0.384],[0.43,0.468],0.53,0.25,[0.20,0.535],[0.24,0.74],[0.26,0.94]),
       segmentation:{upperArmRadius:0.045,forearmRadius:0.04,handRadius:0.05,handLength:0.05,legRadius:0.082,legTopSide:0.01,legTopFront:0.01},
-      gait:{hipAmplitude:0.29,kneeFlex:0.90,armSwing:0.38,lean:0.130,elbowFlex:0.24,pelvisYaw:0.10,bob:0.022,sway:0.050,pelvisRoll:0.045} },
+      gait:{hipAmplitude:0.33,kneeFlex:1.08,armSwing:0.60,lean:0.110,elbowFlex:0.40,pelvisYaw:0.10,bob:0.026,sway:0.050,pelvisRoll:0.045} },
     restoreHoles:true,
     arm:[[0.105,0.285],[0.141,0.384],[0.172,0.468]],
     label:{band:[0.245,0.355],halfBand:0.095,halfMid:0.110,halfLow:0.108,midUntil:0.40},
     cleanup:{sideWhiteBelow:0.4},
     sideLabel:'dodi',
     rest:[[[-0.105,0.285],[-0.210,0.295],[-0.300,0.300]],[[0.105,0.285],[0.210,0.295],[0.300,0.300]]],
-    restSide:[[-0.135,0.29],[-0.175,0.42],[-0.205,0.535]],
-    restBack:[[[-0.123,0.29],[-0.210,0.42],[-0.280,0.55]],[[0.123,0.29],[0.210,0.42],[0.280,0.55]]],
-    split:0.36, flags:{fillDodi:true,alphaPaint:220,fillHalf:0.103} },
+    restSide:[[-0.060,0.29],[-0.095,0.42],[-0.115,0.535]], frameDX:[0,31,24],
+    restBack:[[[-0.065,0.29],[-0.152,0.42],[-0.222,0.55]],[[0.065,0.29],[0.152,0.42],[0.222,0.55]]],
+    split:0.36, flags:{fillDodi:true,alphaPaint:220,fillHalf:0.125,fillSatuSisi:true,farLegShade:0.78,fillShade:0.94,fillMaxYFrac:0.46} },
   kuning: { nama:'Rina',
     human:{ joints:J(0.545,0.42,0.255,[0.39,0.295],[0.55,0.425],[0.65,0.542],0.53,0.28,[0.24,0.555],[0.26,0.735],[0.30,0.915]),
       segmentation:{upperArmRadius:0.036,forearmRadius:0.031,handRadius:0.036,handLength:0.045,legRadius:0.062,legTopSide:0.01,legTopFront:0.01},
-      gait:{hipAmplitude:0.38,kneeFlex:1.05,armSwing:0.50,lean:0.095,elbowFlex:0.45,pelvisYaw:0.14,bob:0.036,sway:0.060,pelvisRoll:0.060} },
+      gait:{hipAmplitude:0.38,kneeFlex:1.10,armSwing:0.54,lean:0.095,elbowFlex:0.45,pelvisYaw:0.14,bob:0.036,sway:0.060,pelvisRoll:0.060} },
     arm:[[0.090,0.295],[0.125,0.425],[0.150,0.542]],
     label:{band:[0.278,0.348],halfBand:0.082,halfMid:0.095,halfLow:0.092,midUntil:0.40,ponytail:true},
     cleanup:{frontJeans:[0.50,0.66],sideWhite:0.68,sideJeans:[0.64,[70,105,145]]},
@@ -116,6 +116,17 @@ export async function buatRigWarga(id){
   const raws=await loadImageFrames([`assets/rig/${id}-depan.webp`,`assets/rig/${id}-samping.webp`,`assets/rig/${id}-belakang.webp`]);
   raws[0].angleDeg=0; raws[1].angleDeg=90; raws[2].angleDeg=180;
   const frames=prepareFrames(raws,{targetHeight:448});
+  if(cfg.frameDX){ // pusat badan frame samping/belakang Budi+Dodi geser 24-31px dari cx depan
+    // (crop bersama prepareFrames + ukuran gambar beda): pivot rig meleset dari piksel,
+    // torso gepeng, lengan hilang, streak belakang. Geser piksel frame ke tengah.
+    frames.forEach((f,fi)=>{const dx=cfg.frameDX[fi]||0; if(!dx)return;
+      for(const key of ['imageData','raw']){const src=key==='raw'?f.raw:f.imageData.data;
+        const dst=new Uint8ClampedArray(src.length);
+        for(let y=0;y<f.height;y++){const row=y*f.width*4;
+          dst.set(src.subarray(row,row+(f.width-dx)*4),row+dx*4);}
+        if(key==='raw')f.raw=dst; else f.imageData.data.set(dst);}
+      f.canvas.getContext('2d').putImageData(f.imageData,0,0);});
+  }
   if(cfg.restoreHoles){ // Dodi: keying putih melubangi highlight di dalam siluet, pulihkan dari raw
     for(const f of frames){const d=f.imageData.data;let bx0=f.width,by0=f.height,bx1=-1,by1=-1;
       for(let y=0;y<f.height;y++)for(let x=0;x<f.width;x++)if(d[(y*f.width+x)*4+3]>40){bx0=Math.min(bx0,x);bx1=Math.max(bx1,x);by0=Math.min(by0,y);by1=Math.max(by1,y);}
@@ -171,11 +182,12 @@ export async function buatRigWarga(id){
         for(const [l,pts,rad] of arms) for(let k=0;k<pts.length-1;k++) if(distSeg(x,y,pts[k],pts[k+1])<rad*H) lbl=l;
         const d=fr.imageData.data, pp=i*4;
         const skin=d[pp]>150&&d[pp+1]>90&&d[pp+2]<175&&d[pp]>d[pp+1]+40;
-        if(lbl)ov[i]=lbl; else if(skin&&fy>0.45&&fy<0.65)ov[i]=5; else if(fy>0.22&&fy<0.565)ov[i]=1;
+        if(lbl&&fy<0.585&&!(fy<0.46&&Math.abs(x-cx)<0.088*H))ov[i]=lbl; else if(arms.length===1&&skin&&fy>0.45&&fy<0.65)ov[i]=4; // tangan dekat samping, bukan lengan jauh
+        else if(fy>0.22&&fy<0.565)ov[i]=1;
       } fr.labelOverride=ov;};
-    mk(frames[1],[[4,[P(-0.030,0.265),P(-0.026,0.376),P(-0.022,0.517),P(-0.021,0.560)],0.037]]);
-    mk(frames[2],[[5,[P(-0.105,0.256),P(-0.165,0.382),P(-0.215,0.501),P(-0.232,0.555)],0.037],
-                  [4,[P(0.105,0.256),P(0.165,0.382),P(0.215,0.501),P(0.232,0.555)],0.037]]);
+    mk(frames[1],[[4,[P(-0.030,0.265),P(-0.026,0.376),P(-0.022,0.517),P(-0.021,0.560)],0.024]]);
+    mk(frames[2],[[5,[P(-0.105,0.256),P(-0.165,0.382),P(-0.215,0.501),P(-0.232,0.555)],0.027],
+                  [4,[P(0.105,0.256),P(0.165,0.382),P(0.215,0.501),P(0.232,0.555)],0.027]]);
   }
   if(cfg.sideLabel==='dodi'){ // kaos TORSO, kulit lengan ARM_L, tangan jauh ARM_R
     const side=frames[1], ov=new Uint8Array(side.width*side.height), sd=side.imageData.data;
@@ -187,10 +199,9 @@ export async function buatRigWarga(id){
     for(let y=0;y<side.height;y++)for(let x=0;x<side.width;x++){
       if(!opaque(side,x,y))continue;
       const fy=(y-y0)/H, dx=(x-cx)/H, i=y*side.width+x, skin=nearSkin(x,y);
-      if(skinMask[i]&&fy>0.52&&fy<0.64&&dx>-0.015)ov[i]=5;
-      else if(fy>0.215&&fy<0.365)ov[i]=1;
-      else if(fy>=0.365&&fy<0.53&&dx>-0.250&&dx<-0.020)ov[i]=skin?4:1;
-      else if(fy>=0.53&&fy<0.66&&dx>-0.250&&dx<-0.020)ov[i]=skin?4:8;
+      if(skinMask[i]&&fy>0.52&&fy<0.64&&dx>0.055)ov[i]=5;
+      else if(fy>0.215&&fy<0.575&&dx>-0.155&&dx<0.125)ov[i]=skin&&fy>=0.365&&dx<0.02?4:1; // torso utuh incl perut+hem; kulit leher/dagu depan tetap torso (blob melayang)
+      else if(fy>=0.575&&fy<0.66&&dx>-0.175&&dx<0.055)ov[i]=skin?4:8;
     }
     side.labelOverride=ov;
   }
@@ -264,19 +275,37 @@ export async function buatRigWarga(id){
       const arms=[[5,cfg.restBack[0]],[4,cfg.restBack[1]]].map(([l,pts])=>{ // view belakang: kiri karakter di kanan penonton
         const pp=pts.map(([dx,fy])=>P(dx,fy));
         const ex=pp[2].x-pp[1].x, ey=pp[2].y-pp[1].y, el=Math.hypot(ex,ey)||1;
-        pp.push({x:pp[2].x+ex/el*0.032*H,y:pp[2].y+ey/el*0.032*H});
+        pp.push({x:pp[2].x+ex/el*0.018*H,y:pp[2].y+ey/el*0.018*H});
         return [l,pp];
       });
+      const bd=back.imageData.data;
       for(let y=0;y<back.height;y++)for(let x=0;x<back.width;x++){
         if(!opaque(back,x,y))continue;
-        const i=y*back.width+x, fy=(y-y0)/H; let lbl=0;
+        const i=y*back.width+x, fy=(y-y0)/H, pp=i*4; let lbl=0;
+        const skinB=bd[pp]>150&&bd[pp+1]>90&&bd[pp+2]<175&&bd[pp]>bd[pp+1]+40;
         for(const[l,pts]of arms)for(let k=0;k<pts.length-1;k++)
-          if(distSeg(x,y,pts[k],pts[k+1])<0.033*H)lbl=l;
-        if(lbl)bov[i]=lbl;
+          if(fy<0.585&&distSeg(x,y,pts[k],pts[k+1])<0.026*H)lbl=l;
+        if(lbl&&(fy<0.40||skinB)&&!(fy<0.46&&Math.abs(x-cx)<0.088*H))bov[i]=lbl; // wedge kaos di dalam lebar torso jangan ikut lengan (pita hijau bahu)
         else if(fy>0.20&&fy<0.56&&Math.abs(x-cx)<cfg.label.halfMid*H)bov[i]=1;
       }
       back.labelOverride=bov;
     }
+  }
+  if(id==='uban'||id==='merah'){ // lengan samping: sleeve ikut bone lengan, torso utuh
+    const side=frames[1], sd=side.imageData.data;
+    const ov=side.labelOverride||new Uint8Array(side.width*side.height);
+    const P=(dx,fy)=>({x:cx+dx*H,y:y0+fy*H});
+    const sh=P(cfg.restSide[0][0],cfg.restSide[0][1]), el=P(cfg.restSide[1][0],cfg.restSide[1][1]), wr=P(cfg.restSide[2][0],cfg.restSide[2][1]);
+    for(let y=0;y<side.height;y++)for(let x=0;x<side.width;x++){
+      const i=y*side.width+x, p=i*4;
+      if(sd[p+3]<=40)continue;
+      const fy=(y-y0)/H, dx=(x-cx)/H;
+      const skin=sd[p]>150&&sd[p+1]>90&&sd[p+2]<175&&sd[p]>sd[p+1]+40;
+      if(id==='merah'&&fy>0.24&&fy<0.56&&dx>-0.125&&dx<0.095&&!skin)ov[i]=1; // torso+hem Budi utuh
+      if(fy>0.26&&fy<0.43&&distSeg(x,y,sh,el)<0.042*H)ov[i]=4; // sleeve+lengan atas ikut ayunan
+      else if(skin&&fy>=0.40&&fy<0.58&&distSeg(x,y,el,wr)<0.035*H)ov[i]=4; // forearm+tangan
+    }
+    side.labelOverride=ov;
   }
   { // rest piksel lengan per sudut; panjang segmen depan = panjang bone FK
     const P=(dx,fy)=>[cx+dx*H,y0+fy*H];

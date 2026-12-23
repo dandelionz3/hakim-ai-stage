@@ -763,6 +763,7 @@ export class SkeletalRig {
       }
       const ex = b.s1x - b.s0x, ey = b.s1y - b.s0y;
       let t = ((qx - b.s0x) * ex + (qy - b.s0y) * ey) / (ex * ex + ey * ey || 1);
+      if (t > (b.tMax ?? 99) || (b.tMax < 99 && t < -0.35)) continue; // PATCH: ekstensi sumbu bone lengan tanpa batas = streak dari tangan
       t = t < 0 ? 0 : t > 1 ? 1 : t;
       const px = qx - (b.s0x + ex * t), py = qy - (b.s0y + ey * t);
       const d2 = px * px + py * py;
@@ -979,12 +980,18 @@ export class SkeletalRig {
     const fillDodi = !!this.profile.fillDodi, fillKolom = !!this.profile.fillKolom, ponytailFill = !!this.profile.ponytailFill;
     const isBody = (l) => l === LBL.TORSO || l === LBL.HEAD || l === LBL.CLOTH_B || l === LBL.CLOTH_F || (fillDodi && (l === LBL.LEGS || l === LBL.LEG_L || l === LBL.LEG_R)); // PATCH Dodi: tangan di atas celana, fill dari piksel celana
     const fillScan = Math.ceil(60 * u);
+    // PATCH: fill samping hanya di dalam rentang torso baris itu; di luar siluet
+    // belakang badan fill jadi bentuk lengan panjang hijau/merah melayang.
+    const rowBodyMin = new Int16Array(h).fill(w), rowBodyMax = new Int16Array(h).fill(-1);
+    if (sideWeight >= 0.72) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (isBody(labels[y * w + x] & 0x7f)) { if (x < rowBodyMin[y]) rowBodyMin[y] = x; if (x > rowBodyMax[y]) rowBodyMax[y] = x; }
+    }
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const idx = y * w + x;
         const l = labels[idx];
         let gapFill = false;
-        if (fillDodi && l === LBL.ARM_R && !farArmVisible) continue; // PATCH Dodi: fill lengan jauh jadi streak melayang di dada
+        if (l === LBL.ARM_R && !farArmVisible) continue; // PATCH: fill lengan jauh terpaint badan jadi patch belang // PATCH Dodi: fill lengan jauh jadi streak melayang di dada
         if (l !== LBL.ARM_L && l !== LBL.ARM_R) {
           if (!fillDodi || sideWeight < 0.72 || l !== 0) continue;
           // PATCH Dodi: celah transparan antar-jari tangan samping ikut diisi fill celana
@@ -1045,12 +1052,14 @@ export class SkeletalRig {
           labels[idx] |= 0x80;
           continue;
         }
+        if (x < rowBodyMin[y] || x > rowBodyMax[y]) continue;
+        if (sideWeight >= 0.72 && y > h * (this.profile.fillMaxYFrac ?? 0.62)) continue; // PATCH: fill pinggang samping jadi patch belang di belakang badan
         let left = -1, right = -1;
         for (let k = 1; k <= fillScan && (left < 0 || right < 0); k++) {
           if (left < 0 && x - k >= 0 && isBody(labels[idx - k])) left = k;
           if (right < 0 && x + k < w && isBody(labels[idx + k])) right = k;
         }
-        if (left < 0 || right < 0) continue; // arm is outside the body silhouette: nothing behind it
+        if ((left < 0 || right < 0) && !(this.profile.fillSatuSisi && (left > 0 || right > 0))) continue; // arm outside silhouette; PATCH: lengan di tepi belakang badan, fill satu sisi
         // Continue the neighbouring body texture across the arm (copy from just past the
         // farther edge) instead of interpolating colours, which smears into streaks.
         const p = idx * 4;
@@ -1070,7 +1079,7 @@ export class SkeletalRig {
           continue;
         }
         const span = left + right;
-        let sxFill = x + span;
+        let sxFill = (left < 0 || right < 0) ? (right > 0 ? x + right : x - left) : x + span;
         if (sxFill >= w || !isBody(labels[idx + span])) sxFill = x - span;
         if (sxFill < 0 || !isBody(labels[y * w + sxFill])) sxFill = right <= left ? x + right : x - left;
         if (fillDodi) { // jangan salin outline jari / celah putih antar-jari ke fill celana
@@ -1082,13 +1091,21 @@ export class SkeletalRig {
             if (sum > 170 && sum < 520) { sxFill = xx; break; }
           }
         }
-        const sp = (y * w + sxFill) * 4;
+        let sp = (y * w + sxFill) * 4;
+        if (sideWeight >= 0.72 && (src[sp + 3] <= 40 || src[sp] + src[sp + 1] + src[sp + 2] > 520)) {
+          // PATCH: fill jangan menyalin kemeja putih (patch biru Sari); cari torso berwarna
+          for (let xx = Math.max(0, sxFill - 50); xx < Math.min(w, sxFill + 50); xx++) {
+            const q = (y * w + xx) * 4;
+            if (isBody(labels[y * w + xx] & 0x7f) && src[q + 3] > 40 && src[q] + src[q + 1] + src[q + 2] <= 520) { sxFill = xx; sp = q; break; }
+          }
+        }
+        if ((src[sp + 3] <= 40 || src[sp] + src[sp + 1] + src[sp + 2] > 520) && !this.profile.fillDodi) continue; // PATCH: fill dari piksel transparan = garis belang
         const srcSum = src[sp] + src[sp + 1] + src[sp + 2];
         if (fillDodi && (srcSum <= 170 || srcSum >= 520)) {
           const fb = (labels[y * w + sxFill] & 0x7f) >= LBL.LEG_L ? [66, 49, 35] : [72, 76, 29];
           fill[p] = fb[0]; fill[p + 1] = fb[1]; fill[p + 2] = fb[2];
         } else {
-          for (let c = 0; c < 3; c++) fill[p + c] = src[sp + c] * 0.72;
+          for (let c = 0; c < 3; c++) fill[p + c] = src[sp + c] * (this.profile.fillShade ?? 0.72); // PATCH: fill kaos jangan jauh lebih gelap (patch perut)
         }
         fill[p + 3] = 255;
         labels[idx] = gapFill ? (0x80 | LBL.TORSO) : (labels[idx] | 0x80);
@@ -1129,7 +1146,7 @@ export class SkeletalRig {
         const shx = j['shoulder' + s].restX, shy = j['shoulder' + s].restY;
         const exx = c.tipX - shx, eyy = c.tipY - shy;
         const tt = ((x - shx) * exx + (y - shy) * eyy) / ((exx * exx + eyy * eyy) || 1);
-        owner[i] = tt < (lookupDeg < 45 && this.profile.armOwnerSplitFront ? this.profile.armOwnerSplitFront : 0.58) ? 1 : 2; // PATCH v3: split siku T-pose
+        owner[i] = sideWeight > 0.72 ? (y < j['elbow' + s].restY + 6 * u ? 1 : 2) : (tt < (lookupDeg < 45 && this.profile.armOwnerSplitFront ? this.profile.armOwnerSplitFront : 0.58) ? 1 : 2); // PATCH: samping split di siku, depan split T-pose
       } else if (l === LBL.LEG_L || l === LBL.LEG_R || l === LBL.LEGS) {
         const s = l === LBL.LEG_R ? 'R' : 'L';
         const d1 = segD(x, y, 'hip' + s, 'knee' + s);
@@ -1231,21 +1248,21 @@ export class SkeletalRig {
     const u = this.unit;
 
     // segFrom: rest segment used to decide which bone owns a pixel (the foot spans heel -> toe)
-    const bone = (a, b, maxRot, radius = 5, segFrom = a) => ({
+    const bone = (a, b, maxRot, radius = 5, segFrom = a, tMax = 99) => ({
       tf: this._buildInverseBoneTransform(j[a], j[b], maxRot),
       radius: radius * u,
       joint: 9 * u, // crease tolerance around the joints shared with the neighbouring bones
       s0x: j[segFrom].restX, s0y: j[segFrom].restY,
       s1x: j[b].restX, s1y: j[b].restY,
       jax: j[a].restX, jay: j[a].restY,
-      jbx: j[b].restX, jby: j[b].restY
+      jbx: j[b].restX, jby: j[b].restY, tMax
     });
     const chains = {
       body: [bone('pelvis', 'neck', 0.9, 6), bone('neck', 'headTop', 0.9, 6)],
-      armL: [bone('shoulderL', 'elbowL', 3.1, 6), bone('elbowL', 'wristL', 3.1, 6)],
-      armR: [bone('shoulderR', 'elbowR', 3.1, 6), bone('elbowR', 'wristR', 3.1, 6)],
-      legL: [bone('hipL', 'kneeL', 2.0, 5), bone('kneeL', 'ankleL', 2.6, 4), bone('ankleL', 'toeL', 1.4, 4, 'heelL')],
-      legR: [bone('hipR', 'kneeR', 2.0, 5), bone('kneeR', 'ankleR', 2.6, 4), bone('ankleR', 'toeR', 1.4, 4, 'heelR')],
+      armL: [bone('shoulderL', 'elbowL', 3.1, 3, 'shoulderL', 1.18), bone('elbowL', 'wristL', 3.1, 3, 'elbowL', 1.22)], // PATCH radius blend kecil + clamp ekstensi tangan
+      armR: [bone('shoulderR', 'elbowR', 3.1, 3, 'shoulderR', 1.18), bone('elbowR', 'wristR', 3.1, 3, 'elbowR', 1.22)],
+      legL: [bone('hipL', 'kneeL', 2.0, 5, 'hipL', 1.2), bone('kneeL', 'ankleL', 2.6, 4, 'kneeL', 1.25), bone('ankleL', 'toeL', 1.4, 4, 'heelL')],
+      legR: [bone('hipR', 'kneeR', 2.0, 5, 'hipR', 1.2), bone('kneeR', 'ankleR', 2.6, 4, 'kneeR', 1.25), bone('ankleR', 'toeR', 1.4, 4, 'heelR')],
       tabard: [bone('tabardRoot', 'tabardTip', 0.6)],
       cape: [bone('capeRoot', 'capeTip', 0.6)]
     };
@@ -1366,7 +1383,7 @@ export class SkeletalRig {
     } else if (seg.sharedLegs) {
       // overlapping legs: the far leg is a darkened copy of the shared pixels, plus any pixels
       // marked as the far leg (a far foot that is still visible behind the near one)
-      paint(farLeg, [LBL.LEGS], { shade: 0.90 }); // PATCH fix: 0.72 bikin kaki jauh cokelat gelap (kulit Rina)
+      paint(farLeg, [LBL.LEGS], { shade: this.profile.farLegShade ?? 0.90 }); // PATCH: kaki jauh lebih gelap supaya dua kaki terbaca (Dodi/Budi celana gelap menyatu)
       paint(farLeg, [leftLegNear ? LBL.LEG_R : LBL.LEG_L]);
     } else {
       paint(farLeg, [leftLegNear ? LBL.LEG_R : LBL.LEG_L]);
