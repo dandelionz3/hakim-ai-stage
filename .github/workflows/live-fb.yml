@@ -14,7 +14,7 @@ jobs:
       - name: Pasang alat
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb pulseaudio ffmpeg > /dev/null
+          sudo apt-get install -y -qq xvfb pulseaudio ffmpeg xdotool > /dev/null
       - name: Siaran ke Facebook
         env:
           FB_KEY: ${{ secrets.FB_STREAM_KEY }}
@@ -32,4 +32,5 @@ jobs:
           $CHROME --no-sandbox --no-first-run --disable-translate --disable-features=Translate,TranslateUI --lang=id-ID --disable-dev-shm-usage --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --user-data-dir=/tmp/chrome-stage --autoplay-policy=no-user-gesture-required --kiosk --window-size=720,1280 "http://127.0.0.1:8765/panggung3d.html?test=1&live=1" &
           sleep 8
           DETIK=$((MENIT*60))
+          DISPLAY=:99 xdotool mousemove 719 1279 || true
           ffmpeg -f x11grab -video_size 720x1280 -framerate 30 -i :99 -f pulse -i stage.monitor -t $DETIK -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 128k -ar 48000 -ac 2 -f flv "rtmps://live-api-s.facebook.com:443/rtmp/$FB_KEY" 2>ffmpeg.log || tail -20 ffmpeg.log
