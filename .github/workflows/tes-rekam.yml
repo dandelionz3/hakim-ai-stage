@@ -1,0 +1,33 @@
+name: tes-rekam
+on: workflow_dispatch
+jobs:
+  rekam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang alat
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb pulseaudio ffmpeg > /dev/null
+          which google-chrome || which chromium-browser || which chromium
+      - name: Rekam panggung 40 detik
+        run: |
+          python3 -m http.server 8765 &
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 720x1280x24 &
+          sleep 2
+          pulseaudio --start --exit-idle-time=-1 || true
+          pactl load-module module-null-sink sink_name=stage || true
+          pactl set-default-sink stage || true
+          CHROME=$(which google-chrome || which chromium-browser || which chromium)
+          $CHROME --no-sandbox --disable-dev-shm-usage --autoplay-policy=no-user-gesture-required --kiosk --window-size=720,1280 "http://127.0.0.1:8765/?test=1" &
+          sleep 8
+          ffmpeg -y -f x11grab -video_size 720x1280 -framerate 30 -i :99 -f pulse -i stage.monitor -t 40 -c:v libx264 -preset veryfast -pix_fmt yuv420p -r 30 -g 60 -c:a aac -ar 48000 -ac 2 tes.mp4 2>ffmpeg.log || tail -30 ffmpeg.log
+          ls -la tes.mp4
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -of csv tes.mp4
+          ffmpeg -i tes.mp4 -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tes-rekam
+          path: tes.mp4
