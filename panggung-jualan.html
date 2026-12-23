@@ -71,10 +71,10 @@ let zoomKamera=1; // 1 = live normal/lebar, 1.38 = shot dekat pembeli+hakim+etal
 let transaksiBeliAktif=false; // zoom hanya selama transaksi beli berjalan, bukan sekadar pembeli berdiri di etalase
 const SEAT_SLOTS=[44,32,20,8],SEAT_H=[17.7,15.6,15.8,14.9],FRONT_RIGHT=52;
 const WARGA=[
- {id:'merah', nama:'Budi', pitch:1.05, rate:1.06, mulai:2,  cepat:6.8, bawah:11.5, tinggi:22.5,   lebar:28.1},
- {id:'hijab', nama:'Sari', pitch:1.25, rate:.98,  mulai:30, cepat:6,   bawah:7.5,  tinggi:23.5,   lebar:29.6},
- {id:'uban',  nama:'Pak Dodi', pitch:.78,  rate:.88,  mulai:66, cepat:5,   bawah:13,   tinggi:21.5, lebar:27.4},
- {id:'kuning',nama:'Rina', pitch:1.15, rate:1.02, mulai:48, cepat:7.8, bawah:2,    tinggi:24, lebar:30.4},
+ {id:'merah', nama:'Budi', pitch:1.05, rate:1.06, mulai:2,  cepat:10.5, bawah:11.5, tinggi:22.5,   lebar:28.1},
+ {id:'hijab', nama:'Sari', pitch:1.25, rate:.98,  mulai:30, cepat:9.5,   bawah:7.5,  tinggi:23.5,   lebar:29.6},
+ {id:'uban',  nama:'Pak Dodi', pitch:.78,  rate:.88,  mulai:66, cepat:7.5,   bawah:13,   tinggi:21.5, lebar:27.4},
+ {id:'kuning',nama:'Rina', pitch:1.15, rate:1.02, mulai:48, cepat:12, bawah:2,    tinggi:24, lebar:30.4},
 ];
 WARGA.forEach((w,i)=>{w.sprite=i;w.left=w.mulai;w.right=100-w.mulai-w.lebar;w.phase='front';w.transitionMs=0;w.walking=true;w.frame=i%4;w.talking=false;w.berhenti=false;w.arah=i%2? -1:1;w.bawahAktual=w.bawah;w.hindar=0;w.kecepatan=0;w.peran='jalan';w.targetX=null;w.targetBawah=null;w.bawaTas=false;w.menunjuk=false;w.senangSampai=0;w.sampaiResolve=null;});
 const SUARA={hakim:{pitch:.55,rate:.94}};
@@ -208,16 +208,19 @@ function gambarWarga(t){
     w.frame=Math.floor(w.faseLangkah)%8;
     // rig skeletal (T-pose): jalan searah hadap, pembeli membelakangi kamera di etalase,
     // melambai menyapa penonton, gestur bicara/menunjuk saat dialog
+    // makin dekat ke warung (lane makin ke belakang) badan makin kecil, wajar perspektif
+    const skala=Math.max(.70,Math.min(1.02,1.05-w.bawahAktual*.012));
     w.dtRig=(w.dtRig||0)+dt;w.frameRig=(w.frameRig||0)+1;
     if(w.rig&&window.__gambarRig&&(w.frameRig+w.sprite)%2===0){
       const mode=w.walking?'jalan':t<w.lambaiSampai?'lambai':w.peran==='beli'?'belakang':t<w.senangSampai?'joget':w.talking?'bicara':'idle';
-      window.__gambarRig(w.ctxRig,w.rig,w.dtRig,mode,w.arah,Math.min(1,w.kecepatan/w.cepat));w.dtRig=0;
+      // kecepatan badan nyata (tinggi-badan/detik, horizontal + geser lane) supaya
+      // fase langkah rig terikat jarak tempuh: kaki tumpu tidak meluncur di tanah
+      const vMendatar=w.kecepatan/(w.tinggi*skala*1.778);
+      const vLane=Math.abs(w.bawahAktual-(w.bawahLalu??w.bawahAktual))/Math.max(w.dtRig,.001)/(w.tinggi*skala);
+      window.__gambarRig(w.ctxRig,w.rig,w.dtRig,mode,w.arah,Math.hypot(vMendatar,vLane));w.dtRig=0;w.bawahLalu=w.bawahAktual;
     }
-    const langkah=0; // naik-turun langkah dari gait rig
-    // berat badan bergeser kiri-kanan kecil tiap langkah
-    const goyang=w.walking?Math.sin(w.faseLangkah*Math.PI/2)*.5:0;
-    // makin dekat ke warung (lane makin ke belakang) badan makin kecil, wajar perspektif
-    const skala=Math.max(.70,Math.min(1.02,1.05-w.bawahAktual*.012));
+    const langkah=0; // bob/sway/condong jalan dari gait rig satu badan
+    const goyang=0;
     w.bayangan.style.left=(w.left+w.lebar/2-w.lebar*.21*skala)+'%';w.bayangan.style.width=(w.lebar*.42*skala)+'%';
     w.bayangan.style.bottom=(w.bawahAktual-.35)+'%';w.bayangan.style.opacity=.8;
     w.bayangan.style.zIndex=Math.round(24-w.bawahAktual)-1;
@@ -226,7 +229,7 @@ function gambarWarga(t){
     w.label.style.transform=`translateX(-50%) scale(${(w.talking?1.22:1)/zoomKamera})`; // label tidak ikut membesar kena zoom
     w.label.classList.toggle('bicara',!!w.talking);
     // gestur bicara 4 warga: condong+angguk+sentak kecil pas ngomong; pembeli condong menunjuk produk berulang
-    const targetCondong=w.walking?(w.arah>0?1.3:-1.3):(w.peran==='beli'&&w.menunjuk?-2.2+Math.sin(t/380+w.fase)*1.3:(w.talking?(w.arah>0?1.8:-1.8):0));
+    const targetCondong=w.walking?0:(w.peran==='beli'&&w.menunjuk?-2.2+Math.sin(t/380+w.fase)*1.3:(w.talking?(w.arah>0?1.8:-1.8):0));
     w.condong+=(targetCondong-w.condong)*Math.min(1,dt*4);
     const angguk=(w.talking||t<w.senangSampai)?Math.sin(t/150+w.fase)*1.6:0;
     const sentak=w.talking?Math.abs(Math.sin(t/150+w.fase))*-1.1:0;

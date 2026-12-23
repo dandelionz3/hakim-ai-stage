@@ -20,7 +20,7 @@ export const KONFIG_RIG = {
   merah: { nama:'Budi',
     human:{ joints:J(0.53,0.41,0.15,[0.34,0.19],[0.4,0.36],[0.43,0.51],0.5,0.2,[0.15,0.54],[0.16,0.76],[0.17,0.955]),
       segmentation:{upperArmRadius:0.045,forearmRadius:0.04,handRadius:0.05,handLength:0.05,legRadius:0.075,legTopSide:0.01,legTopFront:0.01},
-      gait:{hipAmplitude:0.42,kneeFlex:1.0,armSwing:0.34,lean:0.04} },
+      gait:{hipAmplitude:0.36,kneeFlex:1.02,armSwing:0.48,lean:0.100,elbowFlex:0.42,pelvisYaw:0.14,bob:0.034,sway:0.060,pelvisRoll:0.060} },
     arm:[[0.085,0.275],[0.121,0.376],[0.153,0.465]],
     label:{band:[0.245,0.355],halfBand:0.080,halfMid:0.098,halfLow:0.090,midUntil:0.40},
     cleanup:{frontJeans:[0.54,0.86],sideWhite:1,sideJeans:[0.82,[52,78,108]]},
@@ -31,7 +31,7 @@ export const KONFIG_RIG = {
   hijab: { nama:'Sari',
     human:{ joints:J(0.53,0.42,0.22,[0.34,0.275],[0.4,0.38],[0.43,0.485],0.5,0.2,[0.15,0.545],[0.16,0.73],[0.17,0.93]),
       segmentation:{upperArmRadius:0.043,forearmRadius:0.04,handRadius:0.05,handLength:0.05,legRadius:0.06,legTopSide:0.01,legTopFront:0.01},
-      gait:{hipAmplitude:0.42,kneeFlex:1.0,armSwing:0.34,lean:0.04} },
+      gait:{hipAmplitude:0.34,kneeFlex:1.0,armSwing:0.48,lean:0.090,elbowFlex:0.40,pelvisYaw:0.13,bob:0.030,sway:0.065,pelvisRoll:0.065} },
     torsoEdge:[-0.108,0.112],
     arm:[[0.100,0.275],[0.128,0.380],[0.150,0.485]],
     label:{band:[0.230,0.325],halfBand:0.095,halfMid:0.095,halfLow:0.095,midUntil:0.40,torsoFull:true},
@@ -43,7 +43,7 @@ export const KONFIG_RIG = {
   uban: { nama:'Pak Dodi',
     human:{ joints:J(0.55,0.43,0.23,[0.34,0.285,-0.06],[0.4,0.384,-0.06],[0.43,0.468,-0.06],0.53,0.25,[0.20,0.535,-0.06],[0.24,0.78,-0.05],[0.26,0.94,-0.065]),
       segmentation:{upperArmRadius:0.045,forearmRadius:0.04,handRadius:0.05,handLength:0.05,legRadius:0.082,legTopSide:0.01,legTopFront:0.01},
-      gait:{hipAmplitude:0.38,kneeFlex:0.95,armSwing:0.20,lean:0.05,elbowFlex:0.05} },
+      gait:{hipAmplitude:0.29,kneeFlex:0.90,armSwing:0.38,lean:0.130,elbowFlex:0.24,pelvisYaw:0.10,bob:0.022,sway:0.050,pelvisRoll:0.045} },
     restoreHoles:true,
     arm:[[0.105,0.285],[0.141,0.384],[0.172,0.468]],
     label:{band:[0.245,0.355],halfBand:0.095,halfMid:0.110,halfLow:0.108,midUntil:0.40},
@@ -56,7 +56,7 @@ export const KONFIG_RIG = {
   kuning: { nama:'Rina',
     human:{ joints:J(0.545,0.42,0.255,[0.39,0.295],[0.55,0.425],[0.65,0.542],0.53,0.28,[0.24,0.555],[0.26,0.735],[0.30,0.915]),
       segmentation:{upperArmRadius:0.036,forearmRadius:0.031,handRadius:0.036,handLength:0.045,legRadius:0.062,legTopSide:0.01,legTopFront:0.01},
-      gait:{hipAmplitude:0.42,kneeFlex:1.0,armSwing:0.34,lean:0.04} },
+      gait:{hipAmplitude:0.38,kneeFlex:1.05,armSwing:0.50,lean:0.095,elbowFlex:0.45,pelvisYaw:0.14,bob:0.036,sway:0.060,pelvisRoll:0.060} },
     arm:[[0.090,0.295],[0.125,0.425],[0.150,0.542]],
     label:{band:[0.278,0.348],halfBand:0.082,halfMid:0.095,halfLow:0.092,midUntil:0.40,ponytail:true},
     cleanup:{frontJeans:[0.50,0.66],sideWhite:0.68,sideJeans:[0.64,[70,105,145]]},
@@ -304,29 +304,48 @@ export async function buatRigWarga(id){
   };
   const hero=new GameCharacter({profile,x:0,y:0,scale:1,speed:150});
   hero.setFrames(frames);
-  return {hero,frames,box,H};
+  // fase awal beda tiap warga supaya langkah tidak serempak seperti baris-berbaris
+  hero.walkPhase={merah:0.4,hijab:2.6,uban:4.4,kuning:1.5}[id]??0;
+  return {hero,frames,box,H,id};
 }
 
-// Gambar satu warga ke canvas-nya. mode: 'jalan'|'idle'|'belakang'|'lambai'|'joget'|'bicara'|'tunjuk'
-// arah: 1 kanan, -1 kiri (jalan). kecepatan: 0..1 intensitas jalan.
+// Gambar satu warga ke canvas-nya.
+// mode: 'jalan'|'jalan-depan'|'jalan-belakang'|'idle'|'belakang'|'lambai'|'joget'|'bicara'|'tunjuk'
+// arah: 1 kanan, -1 kiri (jalan samping).
+// kecepatan: kecepatan badan nyata dalam tinggi-badan per detik (bukan rasio),
+// supaya fase langkah terikat jarak tempuh dan kaki tumpu tidak meluncur di tanah.
 export function gambarRig(ctx,rig,dt,mode,arah,kecepatan){
   const {hero,frames}=rig;
   // JANGAN hero.update(): tanpa input gerak ia menurunkan walkIntensity dt*7.5,
-  // lebih cepat dari kenaikan dt*6 di bawah, jadi intensitas jalan mentok ~0,2
+  // lebih cepat dari kenaikan di bawah, jadi intensitas jalan mentok ~0,2
   // dan kaki nyaris tidak mengayun (sepatu tampak dobel diam). Cukup jam+animator.
   hero.time+=dt; hero.animator.update(dt);
-  const targetHadap=mode==='jalan'?(arah>0?90:270):mode==='belakang'?180:0;
+  const jalan=mode==='jalan'||mode==='jalan-depan'||mode==='jalan-belakang';
+  const targetHadap=mode==='jalan'?(arah>0?90:270)
+    :(mode==='belakang'||mode==='jalan-belakang')?180:0;
   let d=((targetHadap-hero.facingDeg+540)%360)-180;
-  hero.facingDeg=(hero.facingDeg+d*Math.min(1,dt*9)+360)%360;
-  if(mode==='jalan'){
-    hero.walkIntensity=Math.min(1,hero.walkIntensity+dt*6);
-    hero.walkPhase=(hero.walkPhase+dt*(5.2+3.4*kecepatan))%(Math.PI*2);
-  }else hero.walkIntensity=Math.max(0,hero.walkIntensity-dt*6);
+  const putarLaju=d*Math.min(1,dt*7); // derajat berputar frame ini
+  hero.facingDeg=(hero.facingDeg+putarLaju+360)%360;
+  if(jalan){
+    const v=Math.max(0,kecepatan||0);
+    // langkah membesar mengikuti kecepatan: jalan pelan = langkah pendek, bukan
+    // langkah lebar yang diperlambat (itu yang bikin tampak melayang/robot)
+    const targetIntensitas=Math.max(0.25,Math.min(1,0.30+v*2.4));
+    hero.walkIntensity+=(targetIntensitas-hero.walkIntensity)*Math.min(1,dt*3.5);
+    // satu siklus penuh (2 langkah) menempuh strideCycleLength piksel sprite;
+    // ubah ke tinggi-badan supaya cocok dengan kecepatan badan di panggung.
+    const siklusTinggi=hero.rig.strideCycleLength(hero.walkIntensity)/rig.H;
+    // variasi ritme manusiawi sangat kecil (±2%), tidak cukup untuk foot-sliding
+    const variasi=1+0.02*Math.sin(hero.time*0.43+hero.walkPhase*0.5);
+    hero.walkPhase=(hero.walkPhase+dt*v*variasi*(Math.PI*2)/Math.max(0.15,siklusTinggi))%(Math.PI*2);
+  }else hero.walkIntensity=Math.max(0,hero.walkIntensity-dt*4);
   const anim=mode==='lambai'?'lambai':mode==='joget'?'joget':mode==='bicara'?'bicara':mode==='tunjuk'?'tunjuk':null;
   if(anim&&rig.anim!==anim){hero.stop();hero.play(anim);rig.anim=anim;}
   if(!anim&&rig.anim){hero.stop();rig.anim=null;}
   const st=hero.getActiveFrameState();
   const pose=hero.currentPose();
+  // badan condong sedikit ke arah putaran saat berbalik, seperti orang pivot
+  if(Math.abs(d)>6)pose.spineRoll=(pose.spineRoll||0)+Math.max(-0.09,Math.min(0.09,putarLaju*0.006));
   // Putaran halus: di antara dua sudut sprite (0/90/180) crossfade kedua frame
   // + squash horizontal di tengah putaran, bukan pop ganti frame di 45/135 derajat.
   const lookup=st.normAngle>180?360-st.normAngle:st.normAngle;

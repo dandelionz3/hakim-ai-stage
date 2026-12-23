@@ -57,6 +57,10 @@ export const DEFAULT_GAIT = {
   elbowFlex: 0.38,     // rad, extra elbow bend when the arm is forward
   lean: 0.07,          // rad, forward spine lean while walking
   pelvisYaw: 0.12,     // rad, pelvis twist with the stride
+  bob: 0.030,          // fraction of leg length, pelvis drop at double support (2x per cycle)
+  sway: 0.055,         // fraction of leg length, weight shift over the stance foot
+  pelvisRoll: 0.055,   // rad, pelvic obliquity (swing side drops a little)
+  surge: 0.012,        // fraction of leg length, fore-aft COM speed fluctuation
   tabardPush: 0.75,    // how much the forward thigh pushes the front cloth
   capeTrail: 0.16,     // rad, how far the back cloth trails behind
   cameraTilt: 0.22     // fake top-down camera: points moving toward the camera rise on screen
@@ -304,7 +308,7 @@ export class SkeletalRig {
   }
 
   static POSE_KEYS = [
-    'rootX', 'rootY', 'rootZ', 'rootYaw', 'rootPitch', 'rootRoll', 'lift',
+    'rootX', 'rootY', 'rootZ', 'rootYaw', 'rootPitch', 'rootRoll', 'lift', 'bodyX', 'bodyY', 'bodyZ',
     'spinePitch', 'spineRoll', 'spineYaw', 'neckPitch', 'neckRoll', 'neckYaw',
     'shoulderFlexL', 'shoulderAbdL', 'shoulderTwistL', 'elbowFlexL',
     'shoulderFlexR', 'shoulderAbdR', 'shoulderTwistR', 'elbowFlexR',
@@ -321,7 +325,7 @@ export class SkeletalRig {
       const key = last === 'L' ? k.slice(0, -1) + 'R' : last === 'R' ? k.slice(0, -1) + 'L' : k;
       m[key] = v;
     }
-    for (const k of ['rootX', 'rootYaw', 'rootRoll', 'spineRoll', 'spineYaw', 'neckRoll', 'neckYaw']) {
+    for (const k of ['rootX', 'bodyX', 'rootYaw', 'rootRoll', 'spineRoll', 'spineYaw', 'neckRoll', 'neckYaw']) {
       if (m[k]) m[k] = -m[k];
     }
     return m;
@@ -352,7 +356,7 @@ export class SkeletalRig {
   strideCycleLength(walkIntensity = 1, run = 0) {
     const w = Math.max(0.25, Math.min(1, walkIntensity));
     const amp = this.profile.gait.hipAmplitude * (1 + 0.45 * run);
-    return 4 * this.legLength * Math.sin(amp * w);
+    return 4 * this.legLength * Math.sin(amp * w) * 0.92; // asymmetric hip: extension < flexion
   }
 
   /**
@@ -374,35 +378,67 @@ export class SkeletalRig {
     if (w <= 0) return p;
 
     const leg = (phi, s) => {
-      const hip = (Math.sin(phi) + 0.12 * Math.sin(2 * phi - 0.6)) * g.hipAmplitude * (1 + 0.45 * r) * w;
-      const knee = (smoothBump(Math.cos(phi + 0.35), 1.3) * g.kneeFlex * (1 + 0.5 * r) +
-        smoothBump(Math.cos(phi - 2.05), 2) * 0.24) * w;
+      // Human hip: ~30° flexion at heel strike, only ~12-18° extension at toe-off.
+      // A symmetric scissor swing is the classic robot tell, so extension is scaled down.
+      const sn = Math.sin(phi);
+      const shaped = (sn >= 0 ? sn : sn * 0.62) + 0.10 * Math.sin(2 * phi - 0.6);
+      const hip = shaped * g.hipAmplitude * (1 + 0.45 * r) * w;
+      // Knee: cushion flex just after heel strike (loading response), then it already
+      // starts folding in pre-swing BEFORE toe-off, peaks ~60° in early/mid swing for
+      // foot clearance, and extends again before the next heel strike.
+      const knee = (smoothBump(Math.cos(phi + 0.78), 1.25) * g.kneeFlex * (1 + 0.5 * r) +
+        smoothBump(Math.cos(phi - 2.05), 2) * 0.26) * w;
+      // Foot roll: dorsiflexed heel strike -> flat mid-stance -> heel rise -> toe-off
+      // plantarflexion -> slight toe-up through swing so the toes clear the floor.
       const foot = (
-        0.24 * smoothBump(Math.cos(phi - 1.3), 2) -
-        0.38 * smoothBump(Math.cos(phi - 4.85), 3) +
-        0.10 * smoothBump(Math.cos(phi + 0.2), 1)
+        0.26 * smoothBump(Math.cos(phi - 1.35), 2) -
+        0.42 * smoothBump(Math.cos(phi - 5.0), 4) +
+        0.12 * smoothBump(Math.cos(phi + 0.2), 1)
       ) * g.footRoll * w;
       p['hipFlex' + s] = hip;
       p['kneeFlex' + s] = knee;
       p['ankleFlex' + s] = foot - (hip - knee);
+      // Slight adduction of the stance leg as the pelvis shifts over it, abduction in swing
+      p['hipAbd' + s] = (0.018 * Math.cos(phi) - 0.005) * w;
     };
     leg(walkPhase, 'L');
     leg(walkPhase + Math.PI, 'R');
 
-    // Arms swing opposite to the leg on the same side; the elbow bends more when the arm is forward
+    // Arms swing opposite to the leg on the same side, with a small phase lag (the arm
+    // is a pendulum, not a metronome). Elbow bends more as the arm comes forward, the
+    // hand drifts slightly out when the arm swings back.
     for (const [phi, s] of [[walkPhase, 'L'], [walkPhase + Math.PI, 'R']]) {
-      p['shoulderFlex' + s] = -Math.sin(phi) * g.armSwing * (1 + 0.6 * r) * w;
-      p['elbowFlex' + s] = (0.12 + smoothBump(-Math.sin(phi)) * g.elbowFlex + 0.9 * r) * w;
+      const swing = -Math.sin(phi - 0.22);
+      p['shoulderFlex' + s] = swing * g.armSwing * (1 + 0.6 * r) * w;
+      p['shoulderAbd' + s] = (0.05 - 0.045 * swing) * w;
+      p['elbowFlex' + s] = (0.14 + smoothBump(swing) * g.elbowFlex + 0.9 * r) * w;
     }
 
-    // Pelvis rotates with the swinging leg, shoulders counter-rotate; slight forward lean
-    p.rootRoll = Math.sin(2 * walkPhase) * 0.035 * w;
+    // ---- One body, not parts: pelvis, trunk, shoulders and head all ride the step ----
+    // Weight shift: the pelvis travels sideways over whichever foot is in stance
+    // (left stance centres at φ=π, right stance at φ=0), feet stay planted (bodyX
+    // moves only the upper body in _solveFK).
+    p.bodyX = Math.cos(walkPhase - 0.15) * (g.sway ?? 0.055) * w;
+    // Vertical bob, twice per cycle: lowest in double support (heel strike φ=π/2, 3π/2),
+    // highest over the stance leg at mid-stance (φ=0, π). bodyY shifts the upper body
+    // only, so the planted foot does not sink or float.
+    p.bodyY = (0.5 - 0.5 * Math.cos(2 * walkPhase)) * (g.bob ?? 0.03) * w;
+    // Fore-aft speed fluctuation: the COM surges after push-off, checks at heel strike.
+    p.bodyZ = Math.sin(2 * walkPhase - 0.7) * (g.surge ?? 0.012) * w;
+    // Pelvic obliquity: the swing side of the pelvis drops a little each step.
+    p.rootRoll = Math.cos(walkPhase) * (g.pelvisRoll ?? 0.055) * w;
+    // Pelvis rotates with the forward leg; shoulders counter-rotate against it with a
+    // small lag, so chest and hips visibly twist in opposition like a real walker.
     p.rootYaw = Math.sin(walkPhase) * g.pelvisYaw * w;
-    p.spinePitch = (g.lean + 0.12 * r) * w + Math.cos(2 * walkPhase) * 0.015 * w;
-    p.spineRoll = -p.rootRoll * 0.6;
-    p.spineYaw = -p.rootYaw * 1.4;
-    p.neckPitch = -p.spinePitch * 0.8;
-    p.neckYaw = p.rootYaw * 0.9;
+    p.spineYaw = -Math.sin(walkPhase - 0.18) * g.pelvisYaw * 1.15 * w;
+    // Forward lean from the hips plus a small pitch oscillation riding the bob;
+    // shoulders stay leveler than the pelvis (spineRoll counters rootRoll).
+    p.spinePitch = (g.lean + 0.12 * r) * w + Math.cos(2 * walkPhase - 0.4) * 0.02 * w;
+    p.spineRoll = -p.rootRoll * 0.75;
+    // Head stays comparatively stable: neck counters trunk pitch/roll/yaw, gaze forward.
+    p.neckPitch = -p.spinePitch * 0.85;
+    p.neckRoll = -p.spineRoll * 0.7;
+    p.neckYaw = -p.spineYaw * 0.75;
 
     // Front tabard gets pushed by whichever thigh swings forward; back cape trails behind
     const maxHipFlex = Math.max(p.hipFlexL, p.hipFlexR, 0);
@@ -515,6 +551,17 @@ export class SkeletalRig {
       const sole = Math.max(j.heelL.y, j.toeL.y, j.heelR.y, j.toeR.y);
       const drop = (this._restSole - sole) * ground - v('lift') * L;
       if (drop) for (const k in j) j[k].y += drop;
+    }
+    // Upper-body travel (gait weight shift / bob / surge): pelvis, trunk, head, arms and
+    // hips move as one mass over the planted feet; knees and ankles stay where they are,
+    // so the thigh absorbs the shift the way a real stance leg does.
+    const bx = v('bodyX') * L, by = v('bodyY') * L, bz = v('bodyZ') * L;
+    if (bx || by || bz) {
+      for (const k of ['pelvis', 'spine', 'neck', 'headTop',
+        'shoulderL', 'elbowL', 'wristL', 'shoulderR', 'elbowR', 'wristR',
+        'tabardRoot', 'tabardTip', 'capeRoot', 'capeTip', 'hipL', 'hipR']) {
+        j[k].x += bx; j[k].y += by; j[k].z += bz;
+      }
     }
     return j;
   }
@@ -1116,7 +1163,7 @@ export class SkeletalRig {
       const val = pose[k];
       if (k === 'ground') { parts.push(val ?? 1); continue; }
       if (k === 'plantL' || k === 'plantR') { parts.push(Math.round((val || 0) * 20)); continue; }
-      const q = Math.round((val || 0) * 60); // ~1° / 1.7% of leg length steps
+      const q = Math.round((val || 0) * (k.startsWith('body') ? 240 : 60)); // ~1° steps; body travel finer
       if (q !== 0) still = false;
       parts.push(q);
     }

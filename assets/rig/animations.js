@@ -22,7 +22,7 @@
 
 /** Pose fields grouped by body part (a clip's mask resets un-keyed fields of its groups to rest). */
 export const GROUPS = {
-  root: ['rootX', 'rootY', 'rootZ', 'rootYaw', 'rootPitch', 'rootRoll', 'lift'],
+  root: ['rootX', 'rootY', 'rootZ', 'rootYaw', 'rootPitch', 'rootRoll', 'lift', 'bodyX', 'bodyY', 'bodyZ'],
   spine: ['spinePitch', 'spineRoll', 'spineYaw'],
   neck: ['neckPitch', 'neckRoll', 'neckYaw'],
   armL: ['shoulderFlexL', 'shoulderAbdL', 'shoulderTwistL', 'elbowFlexL'],
@@ -35,7 +35,7 @@ const GROUP_OF = {};
 for (const [g, keys] of Object.entries(GROUPS)) for (const k of keys) GROUP_OF[k] = g;
 
 /** Fields that are not angles (no degree conversion). */
-const LINEAR = new Set(['rootX', 'rootY', 'rootZ', 'lift', 'plantL', 'plantR', 'ground']);
+const LINEAR = new Set(['rootX', 'rootY', 'rootZ', 'lift', 'bodyX', 'bodyY', 'bodyZ', 'plantL', 'plantR', 'ground']);
 const toRig = (k, v) => (LINEAR.has(k) ? v : (v * Math.PI) / 180);
 
 const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
