@@ -2,6 +2,7 @@
 <body style="font-family:sans-serif;padding:20px">
 <h3>Tempel kode di kotak, klik Enkripsi, salin hasil</h3>
 <textarea id="in" rows="4" cols="60" placeholder="tempel di sini"></textarea><br>
+<button id="btn2" style="font-size:20px;padding:10px 30px;background:#2a7;color:#fff">Ambil dari clipboard &amp; Enkripsi</button><br><br>
 <button id="btn" style="font-size:20px;padding:10px 30px">Enkripsi</button><br><br>
 <textarea id="out" rows="6" cols="60" readonly placeholder="hasil"></textarea>
 <script src="https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.15/dist/modules/libsodium-wrappers.js"></script>
@@ -15,5 +16,15 @@ document.getElementById('btn').onclick=async()=>{
   const sealed=sodium.crypto_box_seal(sodium.from_string(v), sodium.from_base64(PUB, sodium.base64_variants.ORIGINAL));
   document.getElementById('out').value=KEY_ID+"\n"+sodium.to_base64(sealed, sodium.base64_variants.ORIGINAL);
   document.getElementById('in').value='';
+};
+</script>
+
+<script>
+document.getElementById('btn2').onclick=async()=>{
+  try{
+    const t=await navigator.clipboard.readText();
+    document.getElementById('in').value=t;
+    document.getElementById('btn').click();
+  }catch(e){document.getElementById('out').value='CLIPBOARD DITOLAK: '+e.message;}
 };
 </script>
