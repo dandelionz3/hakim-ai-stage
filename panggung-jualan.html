@@ -55,10 +55,10 @@ const PRODUK=[
 const stage=document.getElementById('stage'),balloon=document.getElementById('balloon');
 const SEAT_SLOTS=[44,32,20,8],SEAT_H=[17.7,15.6,15.8,14.9],FRONT_RIGHT=52;
 const WARGA=[
- {id:'merah', nama:'Budi', pitch:1.05, rate:1.06, mulai:2,  cepat:13.5, bawah:11.5, tinggi:19,   lebar:28.1},
- {id:'hijab', nama:'Sari', pitch:1.25, rate:.98,  mulai:30, cepat:12,   bawah:7.5,  tinggi:20,   lebar:29.6},
- {id:'uban',  nama:'Pak Dodi', pitch:.78,  rate:.88,  mulai:66, cepat:10,   bawah:13,   tinggi:18.5, lebar:27.4},
- {id:'kuning',nama:'Rina', pitch:1.15, rate:1.02, mulai:48, cepat:15.5, bawah:2,    tinggi:20.5, lebar:30.4},
+ {id:'merah', nama:'Budi', pitch:1.05, rate:1.06, mulai:2,  cepat:6.8, bawah:11.5, tinggi:19,   lebar:28.1},
+ {id:'hijab', nama:'Sari', pitch:1.25, rate:.98,  mulai:30, cepat:6,   bawah:7.5,  tinggi:20,   lebar:29.6},
+ {id:'uban',  nama:'Pak Dodi', pitch:.78,  rate:.88,  mulai:66, cepat:5,   bawah:13,   tinggi:18.5, lebar:27.4},
+ {id:'kuning',nama:'Rina', pitch:1.15, rate:1.02, mulai:48, cepat:7.8, bawah:2,    tinggi:20.5, lebar:30.4},
 ];
 WARGA.forEach((w,i)=>{w.sprite=i;w.left=w.mulai;w.right=100-w.mulai-w.lebar;w.phase='front';w.transitionMs=0;w.walking=true;w.frame=i%4;w.talking=false;w.berhenti=false;w.arah=i%2? -1:1;w.bawahAktual=w.bawah;w.hindar=0;w.kecepatan=0;});
 const SUARA={hakim:{pitch:.55,rate:.94}};
