@@ -11,48 +11,23 @@ html,body{height:100%;background:#0a0f2e;overflow:hidden;cursor:none!important}
 #wrap{height:100%;display:flex;align-items:center;justify-content:center;background:#0a0f2e}
 #stage{position:relative;height:min(100vh,177.78vw);aspect-ratio:9/16;overflow:hidden;background:#0a0f2e;container-type:size;user-select:none;-webkit-tap-highlight-color:transparent}
 #bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}
-#hook{position:absolute;left:50%;top:5.5%;transform:translateX(-50%);white-space:nowrap;max-width:96%;text-align:center;color:#fff;background:rgba(5,8,32,.65);border:1.5px solid rgba(255,176,32,.85);border-radius:999px;padding:.7cqw 2.2cqw;font-weight:800;letter-spacing:.2px;font-size:2.75cqw;line-height:1.25;text-shadow:0 2px 6px rgba(0,0,0,.85);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 20px rgba(255,176,32,.35);z-index:9;pointer-events:none}
-#hook b{color:#ffc21f}
-/* Etalase 3 produk di meja pos, komposisi ilustrasi patokan user */
-#etalase{position:absolute;left:3%;top:48.5%;width:62%;display:flex;gap:1.6cqw;align-items:flex-end;z-index:6;pointer-events:none}
-.produk{flex:1;text-align:center;transition:transform .45s ease,filter .45s ease;transform-origin:50% 100%}
-.produk .botol{height:13cqh;display:flex;align-items:flex-end;justify-content:center;animation:melayang 3.2s ease-in-out infinite}
-.produk:nth-child(2) .botol{animation-delay:-1.1s}
-.produk:nth-child(3) .botol{animation-delay:-2.2s}
-.produk svg{height:100%;width:78%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
-@keyframes melayang{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-1.1cqh) scaleX(.94)}}
-.produk .nomor{display:inline-block;background:#1c2447;color:#ffc21f;border:1.5px solid #ffc21f;font-weight:900;font-size:2.6cqw;border-radius:999px;padding:.1cqw 1.6cqw;margin-bottom:.5cqh}
-.produk .harga{background:#fff;border-radius:10px;padding:.6cqw .4cqw;box-shadow:0 6px 16px rgba(0,0,0,.4);line-height:1.15}
-.produk .harga .nama{font-size:1.95cqw;font-weight:800;color:#1c2447;white-space:nowrap}
-.produk .harga .jual{font-size:3.6cqw;font-weight:900;color:#e0245e}
-.produk .harga .coret{font-size:2.4cqw;font-weight:700;color:#8a90a8;text-decoration:line-through}
-.produk.pilih{transform:scale(1.16);filter:drop-shadow(0 0 14px rgba(255,194,31,.85));z-index:2}
-.produk.pilih .harga{outline:3px solid #ffc21f}
-#badge{position:absolute;right:3%;top:68.5%;transform:rotate(-6deg);background:linear-gradient(180deg,#ffd94d,#ffb320);color:#231a00;font-weight:900;font-size:3.4cqw;padding:1.1cqw 2.6cqw;border-radius:14px;border:2.5px solid #7a5200;box-shadow:0 10px 22px rgba(0,0,0,.5);z-index:7;pointer-events:none;animation:goyang 2.4s ease-in-out infinite}
-@keyframes goyang{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(-4deg) scale(1.05)}}
-#papan{position:absolute;left:15.5%;top:39.6%;width:37%;background:linear-gradient(180deg,#fff8e6,#ffe9c4);border:3px solid #8a5a2b;border-radius:12px;text-align:center;padding:.7cqw 0 .9cqw;z-index:5;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.45);line-height:1.05}
-#papan .w1{font-size:4.6cqw;font-weight:900;color:#1c2a6b;letter-spacing:1px}
-#papan .w2{font-size:4.6cqw;font-weight:900;color:#e0245e;letter-spacing:1px}
-.rak{position:absolute;top:45.5%;width:9%;z-index:4;pointer-events:none}
-.rak.kiri{left:6.5%}.rak.kanan{left:54%}
-.rak .baris{display:flex;gap:.5cqw;align-items:flex-end;justify-content:center;border-bottom:4px solid #7a4a21;padding-bottom:.3cqh;margin-bottom:.8cqh}
-.rak svg{width:2.2cqw;height:4.6cqh}
-#balloon{position:absolute;max-width:57%;background:#fff;color:#1c2447;padding:1.4cqw 2cqw;border-radius:16px;font-size:3.55cqw;font-weight:700;line-height:1.35;opacity:0;transition:opacity .12s;z-index:10;box-shadow:0 8px 22px rgba(0,0,0,.4);pointer-events:none;transform:translate(-50%,-100%)}
+/* Latar ilustrasi warung utuh (warung+hakim+etalase+harga+badge+hook sudah di gambar) */
+.sorot{position:absolute;width:19%;height:17%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:4;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at center,rgba(255,214,64,.0) 42%,rgba(255,214,64,.8) 68%,rgba(255,176,32,0) 100%);filter:blur(2px)}
+.sorot.aktif{opacity:1;animation:denyut 1.6s ease-in-out infinite}
+@keyframes denyut{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.09)}}
+.warga{position:absolute;pointer-events:none;filter:drop-shadow(0 10px 10px rgba(0,0,0,.45));will-change:left,transform}
+.warga img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block}
+#balloon{position:absolute;max-width:64%;background:#fff;color:#1c2447;padding:1.4cqw 2cqw;border-radius:16px;font-size:3.15cqw;font-weight:700;line-height:1.35;opacity:0;transition:opacity .12s;z-index:10;box-shadow:0 8px 22px rgba(0,0,0,.4);pointer-events:none;transform:translate(-50%,-100%)}
 #balloon.on{opacity:1}
 #balloon::after{content:"";position:absolute;bottom:-9px;left:50%;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
 </style>
-<script src="three-bundle.js"></script>
-<script src="scene-asli.js"></script>
 </head>
 <body>
 <div id="wrap"><div id="stage">
-  <img id="bg" src="assets/fallback-pos.webp" alt="">
-  <div id="hook">Skincare Murah, <b>Hasil Nyata</b> — Cek Link di Komentar</div>
-  <div id="papan"><div class="w1">WARUNG</div><div class="w2">SKINCARE</div></div>
-  <div class="rak kiri" id="rak-kiri"></div><div class="rak kanan" id="rak-kanan"></div>
-  <div id="etalase"></div>
-  <div id="badge">👉 Link di komentar pin</div>
+  <img id="bg" src="assets/latar-warung.webp" alt="">
+  <div class="sorot" id="sorot-0" style="left:17.5%;top:61%"></div>
+  <div class="sorot" id="sorot-1" style="left:29.5%;top:61%"></div>
+  <div class="sorot" id="sorot-2" style="left:43%;top:61.5%"></div>
   <div id="balloon"></div>
 </div></div>
 <script>
@@ -75,12 +50,12 @@ const PRODUK=[
 const stage=document.getElementById('stage'),balloon=document.getElementById('balloon');
 const SEAT_SLOTS=[44,32,20,8],SEAT_H=[17.7,15.6,15.8,14.9],FRONT_RIGHT=52;
 const WARGA=[
- {id:'merah', pitch:1.05, rate:1.06, jalur:[60,78], cepat:5200},
- {id:'hijab', pitch:1.25, rate:.98,  jalur:[36,52], cepat:4600},
- {id:'uban',  pitch:.78,  rate:.88,  jalur:[2,16],  cepat:6400},
- {id:'kuning',pitch:1.15, rate:1.02, jalur:[20,33], cepat:3400},
+ {id:'merah', pitch:1.05, rate:1.06, jalur:[1,13],   cepat:5600, bawah:9.5, tinggi:23, lebar:29},
+ {id:'hijab', pitch:1.25, rate:.98,  jalur:[24,34],  cepat:4800, bawah:9,   tinggi:24, lebar:24},
+ {id:'uban',  pitch:.78,  rate:.88,  jalur:[71,79],  cepat:6600, bawah:9.5, tinggi:24, lebar:27},
+ {id:'kuning',pitch:1.15, rate:1.02, jalur:[45,57],  cepat:3800, bawah:2.5, tinggi:23, lebar:24},
 ];
-WARGA.forEach((w,i)=>{w.sprite=i;w.right=w.jalur[0];w.phase='front';w.transitionMs=0;w.walking=true;w.frame=i%4;w.talking=false;w.berhenti=false;w.arah=1;});
+WARGA.forEach((w,i)=>{w.sprite=i;w.left=w.jalur[0];w.right=100-w.jalur[0]-w.lebar;w.phase='front';w.transitionMs=0;w.walking=true;w.frame=i%4;w.talking=false;w.berhenti=false;w.arah=1;});
 const SUARA={hakim:{pitch:.55,rate:.94}};
 WARGA.forEach(w=>SUARA[w.id]={pitch:w.pitch,rate:w.rate});
 let hakimBicara=false;
@@ -90,50 +65,50 @@ const keadaan={
   voiceLevel:()=>hakimBicara||WARGA.some(w=>w.talking)?.55+.35*Math.sin(Date.now()/90):0,
   warga:WARGA.map(w=>({key:w.id,sprite:w.sprite,get right(){return w.right;},get phase(){return w.phase;},get transitionMs(){return w.transitionMs;},get walking(){return w.walking;},get frame(){return w.frame;},jumping:false,get talking(){return w.talking;}})),
 };
-let scene3d=null,canvasGl=null,cobaLagi=0;
-function buatScene(){
-  if(canvasGl)canvasGl.remove();
-  canvasGl=document.createElement('canvas');canvasGl.id='gl';
-  stage.insertBefore(canvasGl,document.getElementById('hook'));
-  scene3d=new window.Stage3D(canvasGl,{
-    judgeFaces:{sambut:'assets/hakim-sambut.webp',kaget:'assets/hakim-sambut.webp',mikir:'assets/hakim-sambut.webp',ketawa:'assets/hakim-sambut.webp'},
-    duduk:WARGA.map(w=>'assets/duduk-depan-'+w.id+'.png'),
-    walk:WARGA.map(w=>[1,2,3,4].map(n=>'assets/jalan-depan-'+w.id+'-'+n+'.png')),
-    kursi:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=',
-  },{
-    onReady:()=>{canvasGl.style.opacity='1';cobaLagi=0;},
-    onError:()=>{canvasGl.style.opacity='0';cobaLagi++;setTimeout(buatScene,Math.min(30000,4000*cobaLagi));},
-  });
-  scene3d.update(keadaan);
+let scene3d=null;
+/* Warga sprite hasil ekstrak ilustrasi patokan: jalan mondar-mandir + bobbing + condong + flip */
+for(const w of WARGA){
+  const el=document.createElement('div');el.className='warga';el.id='warga-'+w.id;
+  el.style.cssText=`left:${w.left}%;bottom:${w.bawah}%;height:${w.tinggi}%;width:${w.lebar}%;z-index:${w.bawah<5?8:6}`;
+  el.innerHTML=`<img src="assets/warga-ilustrasi-${w.id}.png" alt="">`;
+  stage.insertBefore(el,balloon);w.el=el;w.img=el.firstChild;w.fase=Math.random()*6.28;w.condong=0;
 }
-buatScene();
-setInterval(()=>{for(const w of WARGA)if(w.walking)w.frame=(w.frame+1)%4;},150);
+function gambarWarga(t){
+  for(const w of WARGA){
+    const jalan=w.walking&&!w.berhenti;
+    const bob=jalan?Math.abs(Math.sin(t/190+w.fase))*-1.1:Math.sin(t/700+w.fase)*.25;
+    const targetCondong=jalan?(w.arah>0?3.2:-3.2):0;
+    w.condong+=(targetCondong-w.condong)*.06;
+    const angguk=w.talking?Math.sin(t/130+w.fase)*2.2:0;
+    w.el.style.transform=`translateY(${bob}%) rotate(${w.condong+angguk}deg) scaleX(${w.arah>0?1:-1})`;
+    w.el.style.transformOrigin='50% 100%';
+  }
+  requestAnimationFrame(gambarWarga);
+}
+requestAnimationFrame(gambarWarga);
 function patroli(w){
   if(w.berhenti)return;
   w.arah*=-1;w.transitionMs=w.cepat;w.walking=true;
-  w.right=w.arah>0?w.jalur[1]:w.jalur[0];
-  setTimeout(()=>patroli(w),w.cepat+400+Math.random()*1600);
+  w.left=w.arah>0?w.jalur[1]:w.jalur[0];w.right=100-w.left-w.lebar;
+  w.el.style.transition=`left ${w.cepat}ms ease-in-out`;
+  w.el.style.left=w.left+'%';
+  setTimeout(()=>patroli(w),w.cepat+500+Math.random()*1800);
 }
-WARGA.forEach((w,i)=>setTimeout(()=>patroli(w),i*700));
-async function wargaBerhenti(w,ms){w.berhenti=true;w.walking=false;await new Promise(r=>setTimeout(r,ms));w.berhenti=false;patroli(w);}
+WARGA.forEach((w,i)=>setTimeout(()=>patroli(w),i*800));
+async function wargaBerhenti(w,ms){
+  w.berhenti=true;w.walking=false;
+  const kini=parseFloat(getComputedStyle(w.el).left)/stage.clientWidth*100;
+  w.el.style.transition='none';w.el.style.left=kini+'%';w.left=kini;w.right=100-kini-w.lebar;
+  await new Promise(r=>setTimeout(r,ms));w.berhenti=false;patroli(w);
+}
 
-// ---------- etalase produk (SVG generik, tanpa merek asli) ----------
-function svgProduk(p){
-  if(p.jenis==='serum')return `<svg viewBox="0 0 100 190"><rect x="42" y="6" width="16" height="26" rx="7" fill="#f4f4f6"/><rect x="38" y="30" width="24" height="20" rx="3" fill="#d9dbe3"/><path d="M34 50h32l6 14v104a14 14 0 0 1-14 14H42a14 14 0 0 1-14-14V64z" fill="#f7c873"/><path d="M34 50h32l6 14v104a14 14 0 0 1-14 14H42a14 14 0 0 1-14-14V64z" fill="url(#g1)"/><defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="33" y="86" width="34" height="66" rx="4" fill="#fffdf6"/><path d="M50 96c5 7 8 11 8 15a8 8 0 1 1-16 0c0-4 3-8 8-15z" fill="#f0a832"/><text x="50" y="132" text-anchor="middle" font-size="10.5" font-weight="800" fill="#333">${p.label}</text><text x="50" y="144" text-anchor="middle" font-size="6.4" fill="#888">${p.sub}</text></svg>`;
-  if(p.jenis==='sunscreen')return `<svg viewBox="0 0 100 190"><path d="M28 18h44l4 118a10 10 0 0 1-10 11H34a10 10 0 0 1-10-11z" fill="#fff6e8"/><path d="M28 18h44l1.5 44H26.5z" fill="#ffb320"/><rect x="36" y="150" width="28" height="26" rx="5" fill="#f08c00"/><circle cx="50" cy="86" r="13" fill="#ffc21f"/><g stroke="#f0a832" stroke-width="3.4" stroke-linecap="round"><path d="M50 62v-8M50 118v-8M26 86h-8M82 86h-8M33 69l-6-6M73 109l-6-6M67 69l6-6M27 109l6-6"/></g><text x="50" y="132" text-anchor="middle" font-size="9.6" font-weight="800" fill="#333">${p.label}</text><text x="50" y="143" text-anchor="middle" font-size="6.6" fill="#888">${p.sub}</text></svg>`;
-  return `<svg viewBox="0 0 120 190"><ellipse cx="60" cy="178" rx="44" ry="7" fill="#000" opacity=".18"/><path d="M16 92h88v62a26 26 0 0 1-26 26H42a26 26 0 0 1-26-26z" fill="#f6d9d4"/><rect x="12" y="64" width="96" height="30" rx="12" fill="#d99a8c"/><rect x="12" y="64" width="96" height="12" rx="6" fill="#e8b3a6"/><rect x="26" y="108" width="68" height="46" rx="5" fill="#fffaf7"/><text x="60" y="128" text-anchor="middle" font-size="10" font-weight="800" fill="#333">${p.label}</text><text x="60" y="141" text-anchor="middle" font-size="7" fill="#888">${p.sub}</text></svg>`;
-}
-const etalase=document.getElementById('etalase');
-etalase.innerHTML=PRODUK.map((p,i)=>`<div class="produk" id="produk-${i}"><div class="nomor">${i+1}</div><div class="botol">${svgProduk(p)}</div><div class="harga"><div class="nama">${p.nama}</div><div class="jual">${p.harga}</div><div class="coret">${p.coret}</div></div></div>`).join('');
+// ---------- sorotan produk di latar ilustrasi ----------
 let produkPilih=0;
 function pilihProduk(i){
   produkPilih=i;
-  PRODUK.forEach((_,j)=>document.getElementById('produk-'+j).classList.toggle('pilih',j===i));
+  PRODUK.forEach((_,j)=>document.getElementById('sorot-'+j).classList.toggle('aktif',j===i));
 }
 pilihProduk(0);
-(function(){const warna=['#7fd4c1','#f6a5c0','#a5c8f6','#f9d976','#c3a6f6','#f6b48a','#9fe08a','#f28b82'];
-const botol=c=>`<svg viewBox="0 0 20 44"><rect x="7" y="2" width="6" height="7" rx="2" fill="#eee"/><path d="M5 10h10l2 6v24a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V16z" fill="${c}"/><rect x="5" y="22" width="10" height="12" fill="#fff" opacity=".85"/></svg>`;
-for(const id of['rak-kiri','rak-kanan']){let h='';for(let b=0;b<2;b++){h+='<div class="baris">';for(let i=0;i<3;i++)h+=botol(warna[(b*3+i+(id==='rak-kanan'?3:0))%warna.length]);h+='</div>';}document.getElementById(id).innerHTML=h;}})();
 
 // ---------- antrean, musik, suara ----------
 let aktif=false,epoch=0,bicaraSekarang=null;
@@ -149,10 +124,10 @@ function redup(on){const target=on?.035:.12;const langkah=()=>{const d=target-mu
 
 function posisiBalon(siapa){
   let cx,atas;
-  if(siapa==='hakim'){cx=42;atas=39;}
+  if(siapa==='hakim'){cx=63;atas=54;}
   else{
     const w=WARGA.find(x=>x.id===siapa);
-    cx=100-w.right-9;atas=100-3.5-22;
+    cx=w.left+w.lebar/2;atas=100-w.bawah-w.tinggi+1;
   }
   const lebarPersen=stage.clientWidth?balloon.offsetWidth/stage.clientWidth*100:50;
   const tengah=Math.min(100-lebarPersen/2-2,Math.max(lebarPersen/2+2,cx));
