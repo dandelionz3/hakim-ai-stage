@@ -49,12 +49,12 @@ const PRODUK=[
 const stage=document.getElementById('stage'),balloon=document.getElementById('balloon');
 const SEAT_SLOTS=[44,32,20,8],SEAT_H=[17.7,15.6,15.8,14.9],FRONT_RIGHT=52;
 const WARGA=[
- {id:'merah', pitch:1.05, rate:1.06, jalur:[1,13],   cepat:5600, bawah:9.5, tinggi:23, lebar:29},
- {id:'hijab', pitch:1.25, rate:.98,  jalur:[24,34],  cepat:4800, bawah:9,   tinggi:24, lebar:24},
- {id:'uban',  pitch:.78,  rate:.88,  jalur:[71,79],  cepat:6600, bawah:9.5, tinggi:24, lebar:27},
- {id:'kuning',pitch:1.15, rate:1.02, jalur:[45,57],  cepat:3800, bawah:2.5, tinggi:23, lebar:24},
+ {id:'merah', pitch:1.05, rate:1.06, mulai:2,  cepat:3.1, bawah:11.5, tinggi:21, lebar:27},
+ {id:'hijab', pitch:1.25, rate:.98,  mulai:30, cepat:2.6, bawah:7.5,  tinggi:23, lebar:23},
+ {id:'uban',  pitch:.78,  rate:.88,  mulai:74, cepat:2.2, bawah:13,   tinggi:20, lebar:25},
+ {id:'kuning',pitch:1.15, rate:1.02, mulai:52, cepat:3.9, bawah:2,    tinggi:24, lebar:23},
 ];
-WARGA.forEach((w,i)=>{w.sprite=i;w.left=w.jalur[0];w.right=100-w.jalur[0]-w.lebar;w.phase='front';w.transitionMs=0;w.walking=true;w.frame=i%4;w.talking=false;w.berhenti=false;w.arah=1;});
+WARGA.forEach((w,i)=>{w.sprite=i;w.left=w.mulai;w.right=100-w.mulai-w.lebar;w.phase='front';w.transitionMs=0;w.walking=true;w.frame=i%4;w.talking=false;w.berhenti=false;w.arah=i%2? -1:1;w.bawahAktual=w.bawah;w.hindar=0;w.kecepatan=0;});
 const SUARA={hakim:{pitch:.55,rate:.94}};
 WARGA.forEach(w=>SUARA[w.id]={pitch:w.pitch,rate:w.rate});
 let hakimBicara=false;
@@ -72,34 +72,51 @@ for(const w of WARGA){
   el.innerHTML=`<img src="assets/warga-ilustrasi-${w.id}.png" alt="">`;
   stage.insertBefore(el,balloon);w.el=el;w.img=el.firstChild;w.fase=Math.random()*6.28;w.condong=0;
 }
+let waktuTerakhir=performance.now();
 function gambarWarga(t){
+  const dt=Math.min(.05,(t-waktuTerakhir)/1000);waktuTerakhir=t;
   for(const w of WARGA){
-    const jalan=w.walking&&!w.berhenti;
-    const bob=jalan?Math.abs(Math.sin(t/190+w.fase))*-1.1:Math.sin(t/700+w.fase)*.25;
-    const targetCondong=jalan?(w.arah>0?3.2:-3.2):0;
-    w.condong+=(targetCondong-w.condong)*.06;
+    // hindari tabrakan: kalau terlalu dekat di lane berdekatan, yang di belakang melambat,
+    // yang berpapasan menggeser lane-nya sementara
+    let faktor=1,geser=0;
+    for(const lain of WARGA){
+      if(lain===w)continue;
+      const dx=(lain.left+lain.lebar/2)-(w.left+w.lebar/2);
+      const bedaLane=Math.abs(lain.bawahAktual-w.bawahAktual);
+      if(Math.abs(dx)<17&&bedaLane<5&&Math.sign(dx)===w.arah){
+        geser=(w.bawahAktual<=lain.bawahAktual?-3.6:3.6);
+        if(Math.abs(dx)<12.5&&bedaLane<3.4)faktor=0;
+        else if(Math.abs(dx)<15)faktor=Math.min(faktor,.3);
+      }
+    }
+    w.hindar+=(geser-w.hindar)*Math.min(1,dt*3);
+    w.bawahAktual+=((Math.max(1,Math.min(14,w.bawah+w.hindar)))-w.bawahAktual)*Math.min(1,dt*3);
+    const target=w.berhenti?0:w.cepat*faktor;
+    w.kecepatan+=(target-w.kecepatan)*Math.min(1,dt*4);
+    w.walking=w.kecepatan>.25;
+    w.left+=w.arah*w.kecepatan*dt;
+    const min=1,max=99-w.lebar;
+    if(w.left<=min){w.left=min;w.arah=1;}
+    if(w.left>=max){w.left=max;w.arah=-1;}
+    w.right=100-w.left-w.lebar;
+    w.el.style.left=w.left+'%';
+    w.el.style.bottom=w.bawahAktual+'%';
+    w.el.style.zIndex=w.bawahAktual<5?8:w.bawahAktual<10?7:6;
+    const langkah=w.walking?Math.abs(Math.sin(t/(300-Math.min(120,w.kecepatan*28))+w.fase))*-1.6:Math.sin(t/700+w.fase)*.25;
+    const targetCondong=w.walking?(w.arah>0?3.4:-3.4):0;
+    w.condong+=(targetCondong-w.condong)*Math.min(1,dt*5);
     const angguk=w.talking?Math.sin(t/130+w.fase)*2.2:0;
-    w.el.style.transform=`translateY(${bob}%) rotate(${w.condong+angguk}deg) scaleX(${w.arah>0?1:-1})`;
+    w.el.style.transform=`translateY(${langkah}%) rotate(${w.condong+angguk}deg) scaleX(${w.arah>0?1:-1})`;
     w.el.style.transformOrigin='50% 100%';
   }
   requestAnimationFrame(gambarWarga);
 }
 requestAnimationFrame(gambarWarga);
-function patroli(w){
-  if(w.berhenti)return;
-  w.arah*=-1;w.transitionMs=w.cepat;w.walking=true;
-  w.left=w.arah>0?w.jalur[1]:w.jalur[0];w.right=100-w.left-w.lebar;
-  w.el.style.transition=`left ${w.cepat}ms ease-in-out`;
-  w.el.style.left=w.left+'%';
-  clearTimeout(w.timerPatroli);w.timerPatroli=setTimeout(()=>patroli(w),w.cepat+500+Math.random()*1800);
-}
-WARGA.forEach((w,i)=>{w.timerPatroli=setTimeout(()=>patroli(w),i*800);});
 async function wargaBerhenti(w,ms){
-  clearTimeout(w.timerPatroli);
-  w.berhenti=true;w.walking=false;
-  const kini=parseFloat(getComputedStyle(w.el).left)/stage.clientWidth*100;
-  w.el.style.transition='none';w.el.style.left=kini+'%';w.left=kini;w.right=100-kini-w.lebar;
-  await new Promise(r=>setTimeout(r,ms));if(w.berhenti){w.berhenti=false;patroli(w);}
+  clearTimeout(w.timerBerhenti);
+  w.berhenti=true;
+  await new Promise(r=>{w.timerBerhenti=setTimeout(r,ms);});
+  w.berhenti=false;
 }
 
 // ---------- sorotan produk di latar ilustrasi ----------
