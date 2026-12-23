@@ -21,7 +21,8 @@ html,body{height:100%;background:#0a0f2e;overflow:hidden;cursor:none!important}
 #balloon{position:absolute;left:32.5%;top:25.8%;width:max-content;max-width:55%;background:rgba(255,255,255,.88);color:#1c2447;padding:1cqw 1.6cqw;border-radius:14px;font-size:2.45cqw;font-weight:600;line-height:1.3;opacity:0;transition:opacity .12s;z-index:10;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;transform:translate(-50%,-100%)}
 #balloon.on{opacity:1}
 .bayangan{position:absolute;height:1.6%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.5),rgba(0,0,0,0) 70%);pointer-events:none;z-index:5}
-#hakim-tegas{position:absolute;left:41%;top:41.8%;width:19%;transform:translateX(-50%);z-index:4;opacity:0;transition:opacity .25s;pointer-events:none}
+#hakim{position:absolute;left:39.5%;top:40.8%;width:30.5%;aspect-ratio:1;transform:translateX(-50%);z-index:4;pointer-events:none;will-change:transform}
+#hakim img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;transition:opacity .45s}
 .label-nama{position:absolute;transform:translateX(-50%);background:rgba(10,15,46,.72);color:#fff;font-size:2.1cqw;font-weight:700;padding:.25cqw 1.4cqw;border-radius:999px;pointer-events:none;z-index:9;white-space:nowrap;transition:background .15s,box-shadow .15s}
 .label-nama.bicara{background:#ffb020;color:#3a2400;box-shadow:0 0 14px 3px rgba(255,196,64,.85)}
 #balloon .nama{display:block;font-size:1.9cqw;font-weight:800;letter-spacing:.04em;color:#8a5a00;margin-bottom:.2cqw}
@@ -33,7 +34,7 @@ html,body{height:100%;background:#0a0f2e;overflow:hidden;cursor:none!important}
   <div class="sorot" id="sorot-0" style="left:17.5%;top:61%"></div>
   <div class="sorot" id="sorot-1" style="left:29.5%;top:61%"></div>
   <div class="sorot" id="sorot-2" style="left:43%;top:61.5%"></div>
-  <img id="hakim-tegas" src="assets/ekspresi-hakim-tegas.png" alt="">
+  <div id="hakim"><img id="hakim-a" src="assets/hakim-ramah.png" alt=""><img id="hakim-b" src="assets/hakim-kiri.png" alt="" style="opacity:0"></div>
   <div id="balloon"></div>
 </div></div>
 <script>
@@ -63,7 +64,8 @@ const WARGA=[
 WARGA.forEach((w,i)=>{w.sprite=i;w.left=w.mulai;w.right=100-w.mulai-w.lebar;w.phase='front';w.transitionMs=0;w.walking=true;w.frame=i%4;w.talking=false;w.berhenti=false;w.arah=i%2? -1:1;w.bawahAktual=w.bawah;w.hindar=0;w.kecepatan=0;});
 const SUARA={hakim:{pitch:.55,rate:.94}};
 WARGA.forEach(w=>SUARA[w.id]={pitch:w.pitch,rate:w.rate});
-let hakimBicara=false;
+let hakimBicara=false,hakimPose='ramah';
+['ramah','senang','tegas','kiri','kanan','angguk'].forEach(n=>{const im=new Image();im.src=`assets/hakim-${n}.png`;});
 const keadaan={
   face:'sambut',
   get judgeTalking(){return hakimBicara;},
@@ -149,6 +151,20 @@ function gambarWarga(t){
     w.el.style.transform=`translateY(${langkah}%) rotate(${w.condong+angguk}deg) scaleX(${w.arah>0?1:-1})`;
     w.el.style.transformOrigin='50% 100%';
   }
+  // hakim hidup: varian utuh berganti halus, napas + goyang kecil, bicara gestur aktif
+  const hakimEl=document.getElementById('hakim');
+  const poseIdle=['ramah','kiri','ramah','kanan','angguk','senang'][Math.floor(t/3000)%6];
+  const pose=hakimBicara?hakimPose:poseIdle;
+  if(pose!==hakimEl.dataset.pose){
+    hakimEl.dataset.pose=pose;
+    const a=document.getElementById('hakim-a'),b=document.getElementById('hakim-b');
+    const depan=a.style.opacity!=='0'?a:b,belakang=depan===a?b:a;
+    belakang.src=`assets/hakim-${pose}.png`;belakang.style.opacity=1;depan.style.opacity=0;
+  }
+  const napas=Math.sin(t/900)*.006,sway=Math.sin(t/1400)*1.1;
+  const gestur=hakimBicara?Math.sin(t/170)*1.6:0,bob=hakimBicara?-Math.abs(Math.sin(t/340))*.5:Math.sin(t/900)*.18;
+  hakimEl.style.transform=`translateX(-50%) translateY(${bob}%) rotate(${sway+gestur}deg) scale(${1+napas})`;
+  hakimEl.style.transformOrigin='50% 100%';
   labelHakim.classList.toggle('bicara',hakimBicara);
   labelHakim.style.transform=`translate(-50%,-100%) scale(${hakimBicara?1.22:1})`;
   requestAnimationFrame(gambarWarga);
@@ -204,10 +220,10 @@ function ucap(siapa,teks,ep,penonton,audio){
     const rendah=teks.toLowerCase();
     const eks=/\?|berapa|aman tidak|urutan|kandungan|hitung|stok.*aman|cocok/.test(rendah)?'mikir':/wah|promo|harga coret|kehabisan|hemat|39 ribu|49 ribu|45 ribu|133/.test(rendah)?'kaget':/halo|testimoni|glowing|segar|semangat|terima kasih|makasih/.test(rendah)?'senang':'netral';
     WARGA.forEach(w=>{w.ekspresi=w.id===siapa?(eks==='senang'&&w.id!=='merah'?'netral':eks):(eks==='kaget'?'kaget':'netral');});
-    document.getElementById('hakim-tegas').style.opacity=(siapa==='hakim'&&/stok|harga|promo|sensitif|dokter|berhenti|terbatas|133/.test(rendah))?1:0;
+    hakimPose=/stok|harga|promo|sensitif|dokter|berhenti|terbatas|133/.test(rendah)?'tegas':/halo|terima kasih|makasih|glowing|testimoni/.test(rendah)?'senang':'ramah';
     redup(true);log.push({siapa,teks,t:Date.now()});
     let beres=false;
-    const tutup=()=>{if(beres)return;beres=true;clearTimeout(timerPecah);balloon.classList.remove('on');hakimBicara=false;WARGA.forEach(w=>{w.talking=false;w.ekspresi='netral';});document.getElementById('hakim-tegas').style.opacity=0;redup(false);selesai(true);};
+    const tutup=()=>{if(beres)return;beres=true;clearTimeout(timerPecah);balloon.classList.remove('on');hakimBicara=false;WARGA.forEach(w=>{w.talking=false;w.ekspresi='netral';});hakimPose='ramah';redup(false);selesai(true);};
     bicaraSekarang={tutup,penonton:!!penonton};
     const durasi=Math.min(16000,Math.max(2200,teks.length*85));
     const pengaman=setTimeout(tutup,(audio?30000:durasi)+2500);
