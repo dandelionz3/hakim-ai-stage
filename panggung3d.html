@@ -12,7 +12,7 @@ html,body{height:100%;background:#071228;overflow:hidden}
 #stage{position:relative;height:min(100vh,177.78vw);aspect-ratio:9/16;overflow:hidden;background:#0b1e3a;cursor:pointer;container-type:size}
 #bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
-#hook{position:absolute;left:50%;top:3.2%;transform:translateX(-50%);width:92%;text-align:center;color:#fff;font-weight:800;font-size:clamp(17px,5.4cqw,30px);line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.75),0 0 22px rgba(80,140,255,.55);z-index:9;pointer-events:none}
+#hook{position:absolute;left:50%;top:4.5%;transform:translateX(-50%);white-space:nowrap;max-width:94%;text-align:center;color:#fff;background:rgba(6,16,38,.78);border:1.5px solid rgba(255,196,86,.85);border-radius:999px;padding:8px 16px;font-weight:750;font-size:clamp(13px,3.9cqw,22px);line-height:1.2;box-shadow:0 4px 18px rgba(0,0,0,.45);z-index:9;pointer-events:none}
 #balloon{position:absolute;max-width:62%;background:rgba(255,255,255,.96);color:#12233d;padding:10px 14px;border-radius:16px;font-size:clamp(13px,3.9cqw,19px);font-weight:650;line-height:1.3;opacity:0;transition:opacity .25s;z-index:10;box-shadow:0 8px 22px rgba(0,0,0,.4);pointer-events:none;transform:translate(-50%,-100%)}
 #balloon.on{opacity:1}
 #balloon::after{content:"";position:absolute;bottom:-8px;left:50%;margin-left:-9px;border:9px solid transparent;border-top-color:rgba(255,255,255,.96);border-bottom:0}
@@ -21,7 +21,7 @@ html,body{height:100%;background:#071228;overflow:hidden}
 </head>
 <body>
 <div id="wrap"><div id="stage">
-  <img id="bg" src="assets/latar-pos.webp" alt="">
+  <img id="bg" src="assets/latar-tiktok.svg" alt="">
   <div id="hook">Ketik namamu, auramu dibaca hakim</div>
   <div id="balloon"></div>
 </div></div>
@@ -30,14 +30,14 @@ html,body{height:100%;background:#071228;overflow:hidden}
 const THREE=window.THREE;
 const stage=document.getElementById('stage'),balloon=document.getElementById('balloon');
 const WARGA=[
- {id:'merah', x:-0.17, pitch:1.05, rate:1.06},
- {id:'hijab', x: 0.62, pitch:1.25, rate:.98},
- {id:'uban',  x: 1.33, pitch:.78,  rate:.88},
- {id:'kuning',x: 2.02, pitch:1.15, rate:1.02},
+ {id:'merah', x:-0.11, pitch:1.05, rate:1.06},
+ {id:'hijab', x: 0.55, pitch:1.25, rate:.98},
+ {id:'uban',  x: 1.20, pitch:.78,  rate:.88},
+ {id:'kuning',x: 1.86, pitch:1.15, rate:1.02},
 ];
 const SUARA={hakim:{pitch:.55,rate:.94}};
 WARGA.forEach(w=>SUARA[w.id]={pitch:w.pitch,rate:w.rate});
-const LANTAI=-4.06;
+const LANTAI=-2.2;
 
 // ---------- scene Three.js ----------
 const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:'low-power'});
@@ -55,7 +55,7 @@ const loader=new THREE.TextureLoader();
 function tekstur(url){const t=loader.load(url);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;return t;}
 // latar plane besar (DOM #bg tampil duluan di belakang, jadi tidak pernah blank)
 const latar=new THREE.Mesh(new THREE.PlaneGeometry(6.3,11.2),
-  new THREE.MeshBasicMaterial({map:tekstur('assets/latar-pos.webp')}));
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0}));
 latar.position.set(0,0,-2.4);scene.add(latar);
 // cahaya hangat lembut di pos hakim
 function glow(x,y,z,skala,warna,op){
@@ -66,8 +66,8 @@ function glow(x,y,z,skala,warna,op){
   const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),color:warna,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));
   m.position.set(x,y,z);m.scale.set(skala,skala,1);scene.add(m);return m;
 }
-const glowPos=glow(-1.35,-.5,-.6,4.6,0xffb45e,.20);
-glow(1.75,3.55,-1.2,2.2,0xcfe2ff,.16); // halo bulan
+const glowPos=glow(-1.35,-.5,-.6,4.6,0xffb45e,.10);
+glow(1.75,3.55,-1.2,2.2,0xcfe2ff,.08); // halo bulan
 // kunang-kunang
 const JUMLAH_KUNANG=70,kunangPos=new Float32Array(JUMLAH_KUNANG*3),kunangFase=[];
 for(let i=0;i<JUMLAH_KUNANG;i++){
@@ -76,7 +76,7 @@ for(let i=0;i<JUMLAH_KUNANG;i++){
 }
 const kunangGeo=new THREE.BufferGeometry();
 kunangGeo.setAttribute('position',new THREE.BufferAttribute(kunangPos,3));
-const kunang=new THREE.Points(kunangGeo,new THREE.PointsMaterial({color:0xffe9a3,size:.09,map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})(),transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending}));
+const kunang=new THREE.Points(kunangGeo,new THREE.PointsMaterial({color:0xffe9a3,size:.09,map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})(),transparent:true,opacity:.4,depthWrite:false,blending:THREE.AdditiveBlending}));
 scene.add(kunang);
 
 function buatSprite(url,tinggi){
@@ -88,14 +88,14 @@ function buatSprite(url,tinggi){
   scene.add(s);return s;
 }
 // hakim duduk di belakang meja pos
-const hakim=buatSprite('assets/hakim-sambut.png',1.62);
-hakim.position.set(-1.08,-1.18,.2);
+const hakim=buatSprite('assets/hakim-duduk.png',.95);
+hakim.position.set(-0.80,-1.58,.2);
 // warga + kursi kosong (kursi hanya tampil saat warga berdiri jalan)
 WARGA.forEach(w=>{
   w.homeX=w.x;w.z=.6;w.sibuk=false;w.bicara=false;
-  w.kursi=buatSprite('assets/kursi-warga.webp',1.02);
+  w.kursi=buatSprite('assets/kursi-warga.webp',.82);
   w.kursi.position.set(w.x,LANTAI,.45);w.kursi.visible=false;
-  w.sprite=buatSprite('assets/duduk-depan-'+w.id+'.png',1.78);
+  w.sprite=buatSprite('assets/duduk-depan-'+w.id+'.png',1.3);
   w.sprite.position.set(w.x,LANTAI,w.z);
   w.texDuduk=w.sprite.material.map;
   w.texJalan=[1,2,3,4].map(n=>tekstur('assets/jalan-depan-'+w.id+'-'+n+'.png'));
@@ -116,14 +116,14 @@ function animasi(){
   camera.position.y=Math.sin(t*.07)*.05;
   camera.lookAt(0,0,0);
   lampu.intensity=17+Math.sin(t*7.3)*1.1+Math.sin(t*13.7)*.7;
-  glowPos.material.opacity=.19+Math.sin(t*2.1)*.025;
+  glowPos.material.opacity=.10+Math.sin(t*2.1)*.015;
   const pos=kunangGeo.attributes.position;
   for(let i=0;i<JUMLAH_KUNANG;i++){
     pos.array[i*3]+=Math.sin(t*.6+kunangFase[i])*.0009;
     pos.array[i*3+1]+=Math.cos(t*.45+kunangFase[i]*1.7)*.0007;
   }
   pos.needsUpdate=true;
-  kunang.material.opacity=.55+Math.sin(t*1.8)*.25;
+  kunang.material.opacity=.32+Math.sin(t*1.8)*.14;
   // napas / goyang / angguk prosedural, wajah sprite asli diam
   const goyang=(s,fase,kuat)=>{
     const bicara=bicaraSiapa===s;
@@ -131,7 +131,7 @@ function animasi(){
     s.position.y=s.userData.yDasar+Math.abs(Math.sin(t*f+fase))*a*kuat;
     s.material.rotation=Math.sin(t*(bicara?3.6:1.1)+fase)*(bicara?.02:.008);
   };
-  hakim.userData.yDasar=-1.18;goyang(hakim,0,1);
+  hakim.userData.yDasar=-1.58;goyang(hakim,0,1);
   WARGA.forEach((w,i)=>{if(!w.sibuk){w.sprite.userData.yDasar=LANTAI;goyang(w.sprite,i*1.3,1);}});
   renderer.render(scene,camera);
 }
@@ -159,10 +159,10 @@ function jalanKe(w,tujuanX,tujuanZ,tinggiTujuan,durasi){
 }
 async function wargaMaju(w){
   if(w.sibuk)return;w.sibuk=true;w.kursi.visible=true;
-  await jalanKe(w,.15,1.9,2.15,1900);
+  await jalanKe(w,.15,1.9,1.95,1900);
 }
 async function wargaPulang(w){
-  await jalanKe(w,w.homeX,.6,1.78,1900);
+  await jalanKe(w,w.homeX,.6,1.3,1900);
   w.sprite.material.map=w.texDuduk;w.sprite.material.needsUpdate=true;
   w.kursi.visible=false;w.sibuk=false;
 }
@@ -182,13 +182,15 @@ function redup(on){const target=on?.035:.12;const langkah=()=>{const d=target-mu
 function posisiBalon(siapa){
   const s=siapa==='hakim'?hakim:WARGA.find(x=>x.id===siapa).sprite;
   const v=new THREE.Vector3(s.position.x,s.position.y+s.userData.tinggi+.12,s.position.z).project(camera);
-  balloon.style.left=Math.min(76,Math.max(24,(v.x*.5+.5)*100))+'%';
-  balloon.style.top=((-.5*v.y+.5)*100)+'%';
+  const lebarPersen=stage.clientWidth?balloon.offsetWidth/stage.clientWidth*100:50;
+  const tengah=Math.min(100-lebarPersen/2-2,Math.max(lebarPersen/2+2,(v.x*.5+.5)*100));
+  balloon.style.left=tengah+'%';
+  balloon.style.top=Math.max(16,(-.5*v.y+.5)*100)+'%';
 }
 function ucap(siapa,teks,ep,penonton){
   return new Promise(selesai=>{
     if(ep!==undefined&&ep!==epoch)return selesai(false);
-    posisiBalon(siapa);balloon.textContent=teks;balloon.classList.add('on');
+    balloon.textContent=teks;balloon.classList.add('on');posisiBalon(siapa);
     bicaraSiapa=siapa==='hakim'?hakim:WARGA.find(x=>x.id===siapa).sprite;
     redup(true);log.push({siapa,teks,t:Date.now()});
     let beres=false;
@@ -320,9 +322,9 @@ async function obrolSepi(){
 async function jalanSebentar(){
   const w=WARGA[jalanIdx++%WARGA.length];
   if(w.sibuk)return;w.sibuk=true;w.kursi.visible=true;
-  await jalanKe(w,w.homeX-.55,1.1,1.95,2400);
+  await jalanKe(w,w.homeX-.55,1.1,1.52,2400);
   await new Promise(r=>setTimeout(r,600));
-  await jalanKe(w,w.homeX,.6,1.78,2400);
+  await jalanKe(w,w.homeX,.6,1.3,2400);
   w.sprite.material.map=w.texDuduk;w.sprite.material.needsUpdate=true;
   w.kursi.visible=false;w.sibuk=false;
 }
