@@ -29,7 +29,7 @@ jobs:
           pactl set-default-sink stage || true
           mkdir -p /tmp/chrome-stage/Default && printf '{"translate":{"enabled":false},"translate_blocked_languages":["id","en"],"intl":{"accept_languages":"id-ID,id"}}' > /tmp/chrome-stage/Default/Preferences
           CHROME=$(which google-chrome || which chromium-browser || which chromium)
-          $CHROME --no-sandbox --no-first-run --disable-translate --disable-features=Translate,TranslateUI --lang=id-ID --disable-dev-shm-usage --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --user-data-dir=/tmp/chrome-stage --autoplay-policy=no-user-gesture-required --kiosk --window-size=720,1280 "http://127.0.0.1:8765/panggung3d.html?test=1&live=1" &
+          $CHROME --no-sandbox --no-first-run --disable-translate --disable-features=Translate,TranslateUI --lang=id-ID --disable-dev-shm-usage --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --user-data-dir=/tmp/chrome-stage --autoplay-policy=no-user-gesture-required --kiosk --window-size=720,1280 "http://127.0.0.1:8765/panggung-jualan.html?test=1&live=1" &
           sleep 8
           DETIK=$((MENIT*60))
           DISPLAY=:99 xdotool mousemove 719 1279 || true
