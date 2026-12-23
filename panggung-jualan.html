@@ -82,12 +82,12 @@ let scene3d=null;
 for(const w of WARGA){
   const el=document.createElement('div');el.className='warga';el.id='warga-'+w.id;
   el.style.cssText=`left:${w.left}%;bottom:${w.bawah}%;height:${w.tinggi}%;width:${w.lebar}%;z-index:${w.bawah<5?8:6}`;
-  el.innerHTML=`<img src="assets/jalan-${w.id}-0.png" alt=""><img src="assets/jalan-${w.id}-1.png" alt="" style="opacity:0">`;
+  el.innerHTML=`<img src="assets/jalan-${w.id}-0.png" alt=""><img src="assets/jalan-${w.id}-1.png" alt="" style="opacity:0"><img src="assets/belakang-${w.id}.png" alt="" style="opacity:0">`;
   // tas belanja kertas: muncul sesudah membeli, dibawa pergi (Budi sudah bawa tas di spritenya)
   const tas=document.createElement('div');tas.className='tas';
   tas.innerHTML='<svg viewBox="0 0 60 66"><path d="M8 18h44l-4 44H12z" fill="#fff4e6" stroke="#d9a05b" stroke-width="2.5"/><path d="M20 18v-4a10 10 0 0 1 20 0v4" fill="none" stroke="#b97c3c" stroke-width="3.5"/><path d="M30 47c-6-5-9-8-9-12a5.5 5.5 0 0 1 9-3.6A5.5 5.5 0 0 1 39 35c0 4-3 7-9 12z" fill="#ff7d9c"/></svg>';
   el.appendChild(tas);w.tas=tas;
-  const bay=document.createElement('div');bay.className='bayangan';stage.insertBefore(bay,balloon);w.bayangan=bay;stage.insertBefore(el,balloon);w.el=el;w.ekspresi='netral';w.kedipBerikut=performance.now()+2000+Math.random()*3000;w.img=el.children[0];w.imgB=el.children[1];w.srcA='';w.srcB='';w.putar=0;w.arahBaru=0;w.fase=Math.random()*6.28;w.condong=0;w.faseLangkah=Math.random()*8;w.frameJalan=-1;
+  const bay=document.createElement('div');bay.className='bayangan';stage.insertBefore(bay,balloon);w.bayangan=bay;stage.insertBefore(el,balloon);w.el=el;w.ekspresi='netral';w.kedipBerikut=performance.now()+2000+Math.random()*3000;w.img=el.children[0];w.imgB=el.children[1];w.imgC=el.children[2];w.belakang=0;w.srcA='';w.srcB='';w.putar=0;w.arahBaru=0;w.fase=Math.random()*6.28;w.condong=0;w.faseLangkah=Math.random()*8;w.frameJalan=-1;
   for(let p=0;p<8;p++){const im=new Image();im.src=`assets/jalan-${w.id}-${p}.png`;for(const e of ['kaget','mikir']){const ie=new Image();ie.src=`assets/ekspresi-${w.id}-${e}-${p}.png`;}}
   const lab=document.createElement('div');lab.className='label-nama';lab.textContent=w.nama;
   stage.insertBefore(lab,balloon);w.label=lab;
@@ -192,7 +192,13 @@ function gambarWarga(t){
     if(srcB!==w.srcB){w.srcB=srcB;w.imgB.src=srcB;}
     w.frame=f0;
     // crossfade halus antar frame di ujung fase, bukan ganti gambar mendadak
-    w.imgB.style.opacity=w.walking?Math.max(0,(frac-.55)/.45):0;
+    // pembeli di etalase menghadap toko: varian tampak belakang utuh, crossfade halus
+    w.belakang+=(((w.peran==='beli')?1:0)-w.belakang)*Math.min(1,dt*3.5);
+    if(w.belakang<.01)w.belakang=0; if(w.belakang>.99)w.belakang=1;
+    w.img.style.opacity=1-w.belakang;
+    w.imgB.style.opacity=(w.walking?Math.max(0,(frac-.55)/.45):0)*(1-w.belakang);
+    w.imgC.style.opacity=w.belakang;
+    w.imgC.style.transform=`scaleX(${w.arah})`; // netralkan flip elemen: belakang selalu orientasi sama
     const langkah=w.walking?-Math.abs(Math.sin(w.faseLangkah*Math.PI/2))*.18:0;
     w.bayangan.style.left=(w.left+w.lebar*.29)+'%';w.bayangan.style.width=(w.lebar*.42)+'%';
     w.bayangan.style.bottom=(w.bawahAktual-.35)+'%';w.bayangan.style.opacity=.8;
@@ -234,8 +240,8 @@ const PRIO={gift:0,comment:1,join:2,follow:2,share:2};
 window.__stage={log,antre,aktif:()=>aktif,tangani:null,WARGA,keadaan,PRODUK,get produkPilih(){return produkPilih;},get scene3d(){return scene3d;},get pembeli(){return pembeli?{id:pembeli.id,peran:pembeli.peran,left:pembeli.left}:null;}};
 
 const musik=new Audio();musik.volume=.12;musik.preload='auto';
-let trek=[1,2,3,4,5].sort(()=>Math.random()-.5),ti=0;
-function mainMusik(){if(!aktif)return;musik.src='musik/dj'+trek[ti%5]+'.mp3';ti++;musik.play().catch(()=>{});}
+let trek=[1,2,3,4].sort(()=>Math.random()-.5),ti=0; // musik instrumental orisinal lokal, bukan lagu orang
+function mainMusik(){if(!aktif)return;musik.src='musik/aman'+trek[ti%4]+'.mp3';ti++;musik.play().catch(()=>{});}
 musik.addEventListener('ended',mainMusik);
 function redup(on){const target=on?.035:.12;const langkah=()=>{const d=target-musik.volume;if(Math.abs(d)<.01){musik.volume=target;return;}musik.volume+=d*.25;setTimeout(langkah,60);};langkah();}
 
