@@ -106,7 +106,8 @@ function posisiBalon(siapa){
   balloon.style.left=tengah+'%';
   balloon.style.top=Math.max(13,atas)+'%';
 }
-function ucap(siapa,teks,ep,penonton){
+let audioSekarang=null;
+function ucap(siapa,teks,ep,penonton,audio){
   return new Promise(selesai=>{
     if(ep!==undefined&&ep!==epoch)return selesai(false);
     balloon.textContent=teks;balloon.classList.add('on');posisiBalon(siapa);
@@ -116,8 +117,20 @@ function ucap(siapa,teks,ep,penonton){
     const tutup=()=>{if(beres)return;beres=true;balloon.classList.remove('on');hakimBicara=false;WARGA.forEach(w=>w.talking=false);redup(false);selesai(true);};
     bicaraSekarang={tutup,penonton:!!penonton};
     const durasi=Math.min(16000,Math.max(2200,teks.length*85));
-    const pengaman=setTimeout(tutup,durasi+2500);
-    if(aktif&&'speechSynthesis' in window){
+    const pengaman=setTimeout(tutup,(audio?30000:durasi)+2500);
+    if(aktif&&audio&&audio.length){
+      const daftar=[...audio];
+      const putar=()=>{
+        if(beres)return;
+        const f=daftar.shift();
+        if(!f){clearTimeout(pengaman);setTimeout(tutup,250);return;}
+        audioSekarang=new Audio('suara/'+f+'.mp3');
+        audioSekarang.onended=()=>setTimeout(putar,120);
+        audioSekarang.onerror=()=>setTimeout(putar,120);
+        audioSekarang.play().catch(()=>setTimeout(putar,120));
+      };
+      putar();
+    }else if(aktif&&'speechSynthesis' in window){
       const u=new SpeechSynthesisUtterance(teks);u.lang='id-ID';
       const v=speechSynthesis.getVoices().find(v=>/^id/i.test(v.lang));
       if(v)u.voice=v;
@@ -132,6 +145,7 @@ function potongSepi(){
   if(bicaraSekarang&&bicaraSekarang.penonton)return;
   epoch++;
   if('speechSynthesis' in window)speechSynthesis.cancel();
+  if(audioSekarang){audioSekarang.pause();audioSekarang=null;}
   if(bicaraSekarang)bicaraSekarang.tutup();
   balloon.classList.remove('on');
 }
@@ -154,7 +168,8 @@ function bacaanAura(nama){
   const kunci=nama.toLowerCase();
   if(!auraSesi[kunci]){const h=hash(kunci);auraSesi[kunci]={w:WARNA[h%WARNA.length],l:LEMAH[(h>>3)%LEMAH.length],p:PESAN[(h>>5)%PESAN.length]};}
   const a=auraSesi[kunci];
-  return `${nama}, auramu ${a.w[0]}. Kamu itu ${a.w[1]}. Sisi lemahmu, ${a.l}. Pesan hakim hari ini: ${a.p}.`;
+  return {teks:`${nama}, auramu ${a.w[0]}. Kamu itu ${a.w[1]}. Sisi lemahmu, ${a.l}. Pesan hakim hari ini: ${a.p}.`,
+    audio:['aura-warna-'+WARNA.indexOf(a.w),'aura-lemah-'+LEMAH.indexOf(a.l),'aura-pesan-'+PESAN.indexOf(a.p)]};
 }
 const SEPI=[
  ['merah','Pak hakim, aura orang yang namanya pendek itu gimana?','hakim','Pendek bukan berarti kecil. Aura itu dari cara hidupnya, bukan panjang namanya. Makanya ketik nama kalian, biar kubaca satu-satu.'],
@@ -179,18 +194,18 @@ async function prosesAntre(){
   jalanAntre=false;jadwalSepi();
 }
 function masukAntre(kind,fn){potongSepi();antre.push({prio:PRIO[kind]??2,urut:urut++,fn});prosesAntre();}
-const ucapP=(s,t)=>ucap(s,t,undefined,true);
+const ucapP=(s,t,a)=>ucap(s,t,undefined,true,a);
 let wargaIdx=Math.floor(Math.random()*WARGA.length);
 const wargaBerikut=()=>WARGA[wargaIdx++%WARGA.length];
 
 function tangani(ev){
   const nama=(ev.name||'kawan').toString().trim()||'kawan';
   if(ev.kind==='join'){
-    masukAntre('join',async()=>{await ucapP('hakim',SAPA[sapaIdx++%SAPA.length](nama));});
+    masukAntre('join',async()=>{const i=sapaIdx++%SAPA.length;await ucapP('hakim',SAPA[i](nama),['sapa-'+i]);});
   }else if(ev.kind==='gift'){
-    masukAntre('gift',async()=>{await ucapP('hakim',`Terima kasih ${nama}, hadiah ${ev.gift||'nya'} sudah sampai pos. Semoga rezekimu balik berkali lipat.`);});
+    masukAntre('gift',async()=>{await ucapP('hakim',`Terima kasih ${nama}, hadiah ${ev.gift||'nya'} sudah sampai pos. Semoga rezekimu balik berkali lipat.`,['gift']);});
   }else if(ev.kind==='follow'||ev.kind==='share'){
-    masukAntre(ev.kind,async()=>{await ucapP('hakim',ev.kind==='follow'?`Makasih sudah mengikuti, ${nama}. Duduk yang enak, ketik namamu kalau mau dibaca auranya.`:`Makasih sudah membagikan live ini, ${nama}. Semoga yang datang nanti betah di pos.`);});
+    masukAntre(ev.kind,async()=>{await ucapP('hakim',ev.kind==='follow'?`Makasih sudah mengikuti, ${nama}. Duduk yang enak, ketik namamu kalau mau dibaca auranya.`:`Makasih sudah membagikan live ini, ${nama}. Semoga yang datang nanti betah di pos.`,[ev.kind]);});
   }else if(ev.kind==='comment'){
     const teks=(ev.text||'').toString().trim();if(!teks)return;
     masukAntre('comment',async()=>{
@@ -198,18 +213,18 @@ function tangani(ev){
       await wargaMaju(w);
       try{
         if(/^(hy+|hai+|halo+|hello+|hei+|pagi|siang|sore|malam|assalamualaikum|permisi)\b/i.test(teks)&&teks.split(/\s+/).length<=4){
-          await ucapP(w.id,teks.length<=40?teks:'Halo, Pak hakim!');
-          await ucapP('hakim',`Halo juga, ${nama}. Silakan duduk. Ketik namamu ya, biar auramu kubacakan.`);
+          await ucapP(w.id,teks.length<=40?teks:'Halo, Pak hakim!',['warga-'+w.id+'-halo']);
+          await ucapP('hakim',`Halo juga, ${nama}. Silakan duduk. Ketik namamu ya, biar auramu kubacakan.`,['halo-juga']);
         }else if(/\?/.test(teks)||/^(apa|kenapa|mengapa|bagaimana|gimana|kapan|siapa|boleh|bisakah|apakah)\b/i.test(teks)){
-          await ucapP(w.id,teks.length<=90?teks:'Pak hakim, ada pertanyaan dari penonton.');
-          await ucapP('hakim',jawabPertanyaan(teks,nama));
+          await ucapP(w.id,teks.length<=90?teks:'Pak hakim, ada pertanyaan dari penonton.',['warga-'+w.id+'-tanya']);
+          const j=jawabPertanyaan(teks,nama);await ucapP('hakim',j.teks,['jawab-'+j.i]);
         }else if(/^[A-Za-zÀ-ÿ' .-]{2,40}$/.test(teks)&&teks.split(/\s+/).length<=3){
           const namaBaca=teks.replace(/\b\w/g,c=>c.toUpperCase());
-          await ucapP(w.id,namaBaca+'.');
-          await ucapP('hakim',bacaanAura(namaBaca));
+          await ucapP(w.id,namaBaca+'.',['warga-'+w.id+'-nama']);
+          const ba=bacaanAura(namaBaca);await ucapP('hakim',ba.teks,ba.audio);
         }else{
-          await ucapP(w.id,teks.length<=90?teks:'Ada komentar masuk, Pak hakim.');
-          await ucapP('hakim',`Kudengar, ${nama}. Sini duduk dulu. Kalau mau auramu kubaca, ketik namamu saja.`);
+          await ucapP(w.id,teks.length<=90?teks:'Ada komentar masuk, Pak hakim.',['warga-'+w.id+'-komentar']);
+          await ucapP('hakim',`Kudengar, ${nama}. Sini duduk dulu. Kalau mau auramu kubaca, ketik namamu saja.`,['kudengar']);
         }
       }finally{await wargaPulang(w);}
     });
@@ -218,12 +233,12 @@ function tangani(ev){
 window.__stage.tangani=tangani;
 function jawabPertanyaan(teks,nama){
   const t=teks.toLowerCase();
-  if(/zodiak|bintang/.test(t))return `Boleh, ${nama}. Sebut zodiak atau tanggal lahirmu, nanti kubacakan. Tapi malam ini bintang utamanya aura dari nama.`;
-  if(/cinta|jodoh|pacar|pasangan/.test(t))return `${nama}, soal jodoh itu auramu lagi terbuka. Jangan ditutup cuma karena takut kecewa. Ketik namamu, kubaca lebih dalam.`;
-  if(/rezeki|uang|kaya|kerja|usaha|bisnis/.test(t))return `Rezeki itu suka datang ke orang yang auranya tenang, ${nama}. Ketik namamu, kubilang warna auramu dan jalannya.`;
-  if(/sehat|sakit|capek|lelah/.test(t))return `Badan itu jangan dipaksa terus, ${nama}. Istirahat yang cukup. Sambil duduk di pos, ketik namamu, kubacakan auramu.`;
-  if(/aura/.test(t))return `Aura itu warna energi yang nempel dari namamu, ${nama}. Ketik namamu persis, langsung kubaca warnanya.`;
-  return `Pertanyaan bagus, ${nama}. Hakim jawab begini: jalani dulu yang di depan mata, jangan lompat terlalu jauh. Sekarang ketik namamu, biar auramu sekalian kubaca.`;
+  if(/zodiak|bintang/.test(t))return {i:0,teks:`Boleh, ${nama}. Sebut zodiak atau tanggal lahirmu, nanti kubacakan. Tapi malam ini bintang utamanya aura dari nama.`};
+  if(/cinta|jodoh|pacar|pasangan/.test(t))return {i:1,teks:`${nama}, soal jodoh itu auramu lagi terbuka. Jangan ditutup cuma karena takut kecewa. Ketik namamu, kubaca lebih dalam.`};
+  if(/rezeki|uang|kaya|kerja|usaha|bisnis/.test(t))return {i:2,teks:`Rezeki itu suka datang ke orang yang auranya tenang, ${nama}. Ketik namamu, kubilang warna auramu dan jalannya.`};
+  if(/sehat|sakit|capek|lelah/.test(t))return {i:3,teks:`Badan itu jangan dipaksa terus, ${nama}. Istirahat yang cukup. Sambil duduk di pos, ketik namamu, kubacakan auramu.`};
+  if(/aura/.test(t))return {i:4,teks:`Aura itu warna energi yang nempel dari namamu, ${nama}. Ketik namamu persis, langsung kubaca warnanya.`};
+  return {i:5,teks:`Pertanyaan bagus, ${nama}. Hakim jawab begini: jalani dulu yang di depan mata, jangan lompat terlalu jauh. Sekarang ketik namamu, biar auramu sekalian kubaca.`};
 }
 
 // ---------- sepi: ngobrol + jalan bergantian ----------
@@ -232,9 +247,9 @@ function jadwalSepi(){clearTimeout(timerSepi);timerSepi=setTimeout(obrolSepi,500
 async function obrolSepi(){
   if(antre.length||jalanAntre||sedangSepi)return jadwalSepi();
   sedangSepi=true;const ep=epoch;
-  const [a,ta,b,tb]=SEPI[sepiIdx++%SEPI.length];
+  const si=sepiIdx++%SEPI.length;const [a,ta,b,tb]=SEPI[si];
   jalanSebentar();
-  if(await ucap(a,ta,ep))await ucap(b,tb,ep);
+  if(await ucap(a,ta,ep,false,['sepi-'+si+'a']))await ucap(b,tb,ep,false,['sepi-'+si+'b']);
   sedangSepi=false;
   if(!antre.length)jadwalSepi();
 }
