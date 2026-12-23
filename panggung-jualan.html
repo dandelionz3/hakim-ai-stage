@@ -63,7 +63,8 @@ const PRODUK=[
 /* ===== akhir config ===== */
 
 const stage=document.getElementById('stage'),balloon=document.getElementById('balloon'),kamera=document.getElementById('kamera');
-let zoomKamera=1; // 1 = lebar, 1.38 = dekat pembeli+hakim+etalase pas beli
+let zoomKamera=1; // 1 = live normal/lebar, 1.38 = shot dekat pembeli+hakim+etalase
+let transaksiBeliAktif=false; // zoom hanya selama transaksi beli berjalan, bukan sekadar pembeli berdiri di etalase
 const SEAT_SLOTS=[44,32,20,8],SEAT_H=[17.7,15.6,15.8,14.9],FRONT_RIGHT=52;
 const WARGA=[
  {id:'merah', nama:'Budi', pitch:1.05, rate:1.06, mulai:2,  cepat:6.8, bawah:11.5, tinggi:19,   lebar:28.1},
@@ -117,18 +118,22 @@ function tungguPembeliSampai(){
 }
 function selesaikanPembelian(){
   if(!pembeli)return;
+  transaksiBeliAktif=false; // transaksi selesai: kamera langsung zoom out ke live normal
   const w=pembeli;w.menunjuk=false;w.ekspresi='netral';
   w.bawaTas=true;if(w.id!=='merah')w.tas.classList.add('bawa'); // Budi sudah bawa tas belanja sendiri
   w.peran='pergi';w.targetX=99-w.lebar;w.targetBawah=6;w.berhenti=false;
-  pembeliIdx++;pembeli=null;siapkanPembeli(); // pembeli berikutnya langsung mendekat
+  pembeliIdx++;pembeli=null;
+  // Pembeli berikutnya sengaja belum disiapkan di sini. Panggung dibiarkan
+  // normal/lebar dulu; pembeli baru mendekat saat adegan berikutnya dimulai.
 }
 siapkanPembeli();
 let waktuTerakhir=performance.now();
 function gambarWarga(t){
   const dt=Math.min(.05,(t-waktuTerakhir)/1000);waktuTerakhir=t;
-  // zoom kamera: mendekat halus saat pembeli sampai etalase, tahan selama ngobrol,
-  // menjauh halus saat pembeli pergi (peran beli berakhir)
-  const targetZoom=WARGA.some(w=>w.peran==='beli')?1.38:1;
+  // Shot kamera transaksi: normal/lebar saat warga jalan dan pembeli mendekat,
+  // push-in halus begitu transaksi beli dimulai, tahan selama ngobrol dengan hakim,
+  // lalu pull-out halus ke live normal begitu transaksi selesai.
+  const targetZoom=(transaksiBeliAktif&&WARGA.some(w=>w.peran==='beli'))?1.38:1;
   zoomKamera+=(targetZoom-zoomKamera)*Math.min(1,dt*1.7);
   if(Math.abs(targetZoom-zoomKamera)<.002)zoomKamera=targetZoom;
   kamera.style.transform=`scale(${zoomKamera})`;
@@ -256,7 +261,7 @@ pilihProduk(0);
 let aktif=false,epoch=0,bicaraSekarang=null;
 const antre=[],log=[];
 const PRIO={gift:0,comment:1,join:2,follow:2,share:2};
-window.__stage={log,antre,aktif:()=>aktif,tangani:null,WARGA,keadaan,PRODUK,get produkPilih(){return produkPilih;},get scene3d(){return scene3d;},get pembeli(){return pembeli?{id:pembeli.id,peran:pembeli.peran,left:pembeli.left}:null;},get zoom(){return zoomKamera;}};
+window.__stage={log,antre,aktif:()=>aktif,tangani:null,WARGA,keadaan,PRODUK,get produkPilih(){return produkPilih;},get scene3d(){return scene3d;},get pembeli(){return pembeli?{id:pembeli.id,peran:pembeli.peran,left:pembeli.left}:null;},get zoom(){return zoomKamera;},get transaksiBeliAktif(){return transaksiBeliAktif;},get kameraMode(){return transaksiBeliAktif?'zoom-beli':'normal';}};
 
 const musik=new Audio();musik.volume=.12;musik.preload='auto';
 let trek=[1,2,3,4].sort(()=>Math.random()-.5),ti=0; // musik instrumental orisinal lokal, bukan lagu orang
@@ -408,6 +413,7 @@ async function obrolSepi(){
   await tungguPembeliSampai();
   let tuntas=ep===epoch&&!antre.length;
   if(tuntas){
+    transaksiBeliAktif=true; // mulai shot zoom pas pembeli transaksi dengan hakim
     pembeliAdegan.menunjuk=true; // condong menunjuk produk yang menyala di etalase
     for(let j=0;j<adegan.baris.length;j++){
       if(ep!==epoch||antre.length){tuntas=false;break;}
@@ -419,14 +425,23 @@ async function obrolSepi(){
       await new Promise(r=>setTimeout(r,300));
     }
   }
+  let transaksiSelesai=false;
   if(tuntas&&pembeli===pembeliAdegan){
-    // selesai beli: senang sebentar, lalu pergi bawa tas, pembeli berikutnya mendekat
+    // Dialog transaksi selesai: kamera pull-out ke live normal sambil pembeli
+    // senang sebentar, lalu pergi bawa tas. Pembeli berikutnya belum mendekat.
+    transaksiBeliAktif=false;
     pembeliAdegan.senangSampai=performance.now()+1400;
     await new Promise(r=>setTimeout(r,1400));
-    if(ep===epoch)selesaikanPembelian();
+    if(ep===epoch){selesaikanPembelian();transaksiSelesai=true;}
   }else if(pembeliAdegan)pembeliAdegan.menunjuk=false;
   sedangSepi=false;
-  if(!antre.length&&!jalanAntre){clearTimeout(timerSepi);timerSepi=setTimeout(obrolSepi,8000+Math.random()*6000);}
+  if(!antre.length&&!jalanAntre){
+    clearTimeout(timerSepi);
+    // Sesudah transaksi beri jeda live normal yang terasa (warga jalan lebar),
+    // baru pembeli berikutnya mendekat. Kalau adegan terpotong penonton,
+    // transaksi belum selesai dan dilanjutkan lebih cepat.
+    timerSepi=setTimeout(obrolSepi,transaksiSelesai?9000+Math.random()*4000:8000+Math.random()*6000);
+  }
 }
 
 // ---------- masukan penonton ----------
