@@ -171,27 +171,32 @@ function ucap(siapa,teks,ep,penonton,audio){
     bicaraSekarang={tutup,penonton:!!penonton};
     const durasi=Math.min(16000,Math.max(2200,teks.length*85));
     const pengaman=setTimeout(tutup,(audio?30000:durasi)+2500);
+    const bicaraSynth=()=>{
+      if(beres)return;
+      if(aktif&&'speechSynthesis' in window){
+        const u=new SpeechSynthesisUtterance(teks);u.lang='id-ID';
+        const v=speechSynthesis.getVoices().find(v=>/^id/i.test(v.lang));
+        if(v)u.voice=v;
+        u.pitch=SUARA[siapa].pitch;u.rate=SUARA[siapa].rate;
+        u.onend=()=>{clearTimeout(pengaman);setTimeout(tutup,250);};
+        u.onerror=()=>{clearTimeout(pengaman);setTimeout(tutup,Math.min(durasi,4000));};
+        speechSynthesis.speak(u);
+      }else setTimeout(()=>{clearTimeout(pengaman);tutup();},durasi);
+    };
     if(aktif&&audio&&audio.length){
-      const daftar=[...audio];
+      const daftar=[...audio];let sudahBunyi=false;
       const putar=()=>{
         if(beres)return;
         const f=daftar.shift();
         if(!f){clearTimeout(pengaman);setTimeout(tutup,250);return;}
-        audioSekarang=new Audio('suara/'+f+'.mp3');
+        audioSekarang=new Audio('suara-jualan/'+f+'.mp3');
+        audioSekarang.onplaying=()=>{sudahBunyi=true;};
         audioSekarang.onended=()=>setTimeout(putar,120);
-        audioSekarang.onerror=()=>setTimeout(putar,120);
-        audioSekarang.play().catch(()=>setTimeout(putar,120));
+        audioSekarang.onerror=()=>{if(!sudahBunyi&&daftar.length===audio.length-1)bicaraSynth();else setTimeout(putar,120);};
+        audioSekarang.play().catch(()=>{if(!sudahBunyi)bicaraSynth();});
       };
       putar();
-    }else if(aktif&&'speechSynthesis' in window){
-      const u=new SpeechSynthesisUtterance(teks);u.lang='id-ID';
-      const v=speechSynthesis.getVoices().find(v=>/^id/i.test(v.lang));
-      if(v)u.voice=v;
-      u.pitch=SUARA[siapa].pitch;u.rate=SUARA[siapa].rate;
-      u.onend=()=>{clearTimeout(pengaman);setTimeout(tutup,250);};
-      u.onerror=()=>{clearTimeout(pengaman);setTimeout(tutup,Math.min(durasi,4000));};
-      speechSynthesis.speak(u);
-    }else setTimeout(()=>{clearTimeout(pengaman);tutup();},durasi);
+    }else bicaraSynth();
   });
 }
 function potongSepi(){
@@ -204,7 +209,14 @@ function potongSepi(){
 }
 
 // ---------- isi omongan jualan ----------
-const pitchProduk=(p,i)=>`Nomor ${i+1}, ${p.nama}, cuma ${p.harga} dari ${p.coret}. Ketik ${i+1}, kujelaskan. Link di komentar pin.`;
+const PITCH=[
+ ['Nomor 1, Serum Vitamin C, cuma 49 ribu dari 99 ribu. Ketik 1, kujelaskan. Link di komentar pin.',
+  'Yang wajahnya kusam, merapat. Serum Vitamin C nomor 1 lagi promo 49 ribu saja. Ketik 1 ya.'],
+ ['Nomor 2, Sunscreen SPF 50, cuma 39 ribu dari 79 ribu. Ketik 2, kujelaskan. Link di komentar pin.',
+  'Keluar rumah jangan lupa sunscreen. Nomor 2 ini 39 ribu saja, tidak lengket. Ketik 2.'],
+ ['Nomor 3, Moisturizer, cuma 45 ribu dari 89 ribu. Ketik 3, kujelaskan. Link di komentar pin.',
+  'Kulit kering ketarik-tarik? Moisturizer nomor 3, 45 ribu saja. Ketik 3, kubahas.'],
+];
 const TANYA_WARGA=[
  'Pak hakim, serumnya dipakai kapan?',
  'Sunscreen-nya lengket tidak, Pak?',
@@ -234,15 +246,16 @@ async function prosesAntre(){
 function masukAntre(kind,fn){potongSepi();antre.push({prio:PRIO[kind]??2,urut:urut++,fn});prosesAntre();}
 const ucapP=(s,t,a)=>ucap(s,t,undefined,true,a);
 let wargaIdx=0;const wargaBerikut=()=>WARGA[wargaIdx++%WARGA.length];
+let joinIdx=0;
 
 function tangani(ev){
   const nama=(ev.name||'kawan').toString().trim()||'kawan';
   if(ev.kind==='join'){
-    masukAntre('join',async()=>{await ucapP('hakim',`Halo ${nama}, mampir ke pos skincare. Ketik 1, 2, atau 3, nanti kujelaskan produknya satu-satu.`);});
+    masukAntre('join',async()=>{await ucapP('hakim',`Halo ${nama}, mampir ke warung skincare. Ketik 1, 2, atau 3, nanti kujelaskan produknya satu-satu.`,['join-hakim-'+(joinIdx++%2)]);});
   }else if(ev.kind==='gift'){
-    masukAntre('gift',async()=>{await ucapP('hakim',`Terima kasih ${nama}, hadiah ${ev.gift||'nya'} sudah sampai pos. Semoga kulitmu makin glowing dan rezekimu lancar.`);});
+    masukAntre('gift',async()=>{await ucapP('hakim',`Terima kasih ${nama}, hadiah ${ev.gift||'nya'} sudah sampai warung. Semoga kulitmu makin glowing dan rezekimu lancar.`,['gift-hakim']);});
   }else if(ev.kind==='follow'||ev.kind==='share'){
-    masukAntre(ev.kind,async()=>{await ucapP('hakim',ev.kind==='follow'?`Makasih sudah mengikuti, ${nama}. Promo skincare tiap malam di pos ini, jangan sampai ketinggalan.`:`Makasih sudah membagikan live ini, ${nama}. Biar temanmu ikut dapat harga promo.`);});
+    masukAntre(ev.kind,async()=>{await ucapP('hakim',ev.kind==='follow'?`Makasih sudah mengikuti, ${nama}. Promo skincare tiap malam di warung ini, jangan sampai ketinggalan.`:`Makasih sudah membagikan live ini, ${nama}. Biar temanmu ikut dapat harga promo.`,[ev.kind==='follow'?'follow-hakim':'share-hakim']);});
   }else if(ev.kind==='comment'){
     const teks=(ev.text||'').toString().trim();if(!teks)return;
     masukAntre('comment',async()=>{
@@ -251,20 +264,20 @@ function tangani(ev){
         const pilih=teks.match(/^(?:nomor|no\.?|produk)?\s*([123])\s*[.!]?$/i)||teks.match(/(?:nomor|produk)\s*([123])\b/i);
         if(pilih){
           const i=+pilih[1]-1,p=PRODUK[i];pilihProduk(i);
-          await ucapP(w.id,`Nomor ${i+1}, Pak hakim, ${p.nama}!`);
-          await ucapP('hakim',`${nama} pilih nomor ${i+1}. ${p.nama} ini ${p.manfaat}. Promo ${p.harga} saja, harga normal ${p.coret}. Klik link di komentar pin ya, stok promo terbatas.`);
+          await ucapP(w.id,`Nomor ${i+1}, Pak hakim, ${p.nama}!`,['pilih-'+w.id+'-'+i]);
+          await ucapP('hakim',`${nama} pilih nomor ${i+1}. ${p.nama} ini ${p.manfaat}. Promo ${p.harga} saja, harga normal ${p.coret}. Klik link di komentar pin ya, stok promo terbatas.`,['pilih-hakim-'+i]);
         }else if(/^(hy+|hai+|halo+|hello+|hei+|pagi|siang|sore|malam|assalamualaikum|permisi)\b/i.test(teks)&&teks.split(/\s+/).length<=4){
-          await ucapP(w.id,'Halo, Pak hakim!');
-          await ucapP('hakim',`Halo juga, ${nama}. Lagi ada promo skincare nih. Ketik 1 buat serum, 2 sunscreen, 3 moisturizer.`);
+          await ucapP(w.id,'Halo, Pak hakim!',['halo-'+w.id]);
+          await ucapP('hakim',`Halo juga, ${nama}. Lagi ada promo skincare nih. Ketik 1 buat serum, 2 sunscreen, 3 moisturizer.`,['halo-hakim']);
         }else if(/harga|berapa|promo|diskon|murah/.test(teks.toLowerCase())){
           const p=PRODUK[produkPilih];
-          await ucapP('hakim',`${nama}, ${p.nama} lagi promo ${p.harga}, dari ${p.coret}. Serum ${PRODUK[0].harga}, sunscreen ${PRODUK[1].harga}, moisturizer ${PRODUK[2].harga}. Linknya di komentar pin.`);
+          await ucapP('hakim',`${nama}, ${p.nama} lagi promo ${p.harga}, dari ${p.coret}. Serum ${PRODUK[0].harga}, sunscreen ${PRODUK[1].harga}, moisturizer ${PRODUK[2].harga}. Linknya di komentar pin.`,['harga-hakim']);
         }else if(/link|beli|order|checkout|keranjang/.test(teks.toLowerCase())){
-          await ucapP('hakim',`Link belinya sudah kupin di komentar paling atas, ${nama}. Klik link itu, pilih produknya, langsung checkout. Jangan lewat link lain ya.`);
+          await ucapP('hakim',`Link belinya sudah kupin di komentar paling atas, ${nama}. Klik link itu, pilih produknya, langsung checkout. Jangan lewat link lain ya.`,['link-hakim']);
         }else if(/\?/.test(teks)||/^(apa|kenapa|mengapa|bagaimana|gimana|kapan|siapa|boleh|bisakah|apakah|cocok)/i.test(teks)){
-          await ucapP('hakim',`Pertanyaan bagus, ${nama}. Buat kebanyakan kulit, mulai dari sunscreen nomor 2 dulu, itu yang paling penting. Ketik angkanya, kujelaskan detailnya.`);
+          await ucapP('hakim',`Pertanyaan bagus, ${nama}. Buat kebanyakan kulit, mulai dari sunscreen nomor 2 dulu, itu yang paling penting. Ketik angkanya, kujelaskan detailnya.`,['tanya-umum-hakim']);
         }else{
-          await ucapP('hakim',`Kudengar, ${nama}. Sambil duduk, lihat etalasenya ya. Ketik 1, 2, atau 3 kalau mau kubahas produknya.`);
+          await ucapP('hakim',`Kudengar, ${nama}. Sambil duduk, lihat etalasenya ya. Ketik 1, 2, atau 3 kalau mau kubahas produknya.`,['lain-hakim']);
         }
       }finally{}
     });
@@ -273,18 +286,19 @@ function tangani(ev){
 window.__stage.tangani=tangani;
 
 // ---------- sepi: pitch produk bergantian ~20 detik ----------
-let timerSepi=null,sedangSepi=false,jalanIdx=0;
+let timerSepi=null,sedangSepi=false,jalanIdx=0,tanyaIdx=0;
 function jadwalSepi(){clearTimeout(timerSepi);timerSepi=setTimeout(obrolSepi,6000+Math.random()*4000);}
 async function obrolSepi(){
   if(antre.length||jalanAntre||sedangSepi)return jadwalSepi();
   sedangSepi=true;const ep=epoch;
-  const i=pitchIdx++%PRODUK.length;
+  const i=pitchIdx%PRODUK.length,v=Math.floor(pitchIdx/PRODUK.length)%2;pitchIdx++;
   pilihProduk(i);
   const mulai=Date.now();
-  if(await ucap('hakim',pitchProduk(PRODUK[i],i),ep,false)){
-    const w=WARGA[i%WARGA.length];wargaBerhenti(w,8000);
-    if(await ucap(w.id,TANYA_WARGA[i%TANYA_WARGA.length],ep,false))
-      await ucap('hakim',JAWAB_WARGA[i%JAWAB_WARGA.length]+' Link di komentar pin ya.',ep,false);
+  if(await ucap('hakim',PITCH[i][v],ep,false,['pitch-'+i+'-'+v])){
+    const j=tanyaIdx%TANYA_WARGA.length,w=WARGA[tanyaIdx%WARGA.length];tanyaIdx++;
+    wargaBerhenti(w,8000);
+    if(await ucap(w.id,TANYA_WARGA[j],ep,false,['tanya-'+w.id+'-'+j]))
+      await ucap('hakim',JAWAB_WARGA[j]+' Link di komentar pin ya.',ep,false,['jawab-'+j]);
   }
   sedangSepi=false;
   if(!antre.length){clearTimeout(timerSepi);timerSepi=setTimeout(obrolSepi,Math.max(4000,20000-(Date.now()-mulai)));}
