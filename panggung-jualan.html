@@ -15,7 +15,7 @@ html,body{height:100%;background:#0a0f2e;overflow:hidden;cursor:none!important}
 #kamera{position:absolute;inset:0;transform-origin:38% 57%;will-change:transform}
 /* Latar ilustrasi warung utuh (warung+hakim+etalase+harga+badge+hook sudah di gambar) */
 .sorot{position:absolute;width:19%;height:17%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:4;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at center,rgba(255,214,64,.0) 42%,rgba(255,214,64,.8) 68%,rgba(255,176,32,0) 100%);filter:blur(2px)}
-.sorot.aktif{opacity:1;animation:denyut 1.6s ease-in-out infinite}
+.sorot.aktif{opacity:0;animation:denyut 1.6s ease-in-out infinite}
 @keyframes denyut{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.09)}}
 .warga{position:absolute;pointer-events:none;will-change:left,transform}
 .warga img{position:absolute;inset:0}
