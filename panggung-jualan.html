@@ -187,9 +187,10 @@ function gambarWarga(t){
     w.el.style.left=w.left+'%';
     w.el.style.bottom=w.bawahAktual+'%';
     w.el.style.zIndex=Math.max(5,Math.round(24-w.bawahAktual)); // pembeli rapat etalase tetap di depan latar
-    // langkah sinkron jarak: satu siklus penuh = jarak sejauh tinggi badan di layar,
-    // jadi kaki yang menapak tidak meluncur relatif tanah
-    if(w.walking)w.faseLangkah=(w.faseLangkah+dt*w.kecepatan*8/(w.tinggi*1.778))%8;
+    // langkah sinkron jarak: satu siklus (2 langkah, kaki kiri-kanan bergantian) =
+    // jarak 0,85x tinggi badan di layar, sesuai rentang kaki frame kontak,
+    // jadi kaki menapak tidak meluncur dan irama langkah seperti manusia jalan santai
+    if(w.walking)w.faseLangkah=(w.faseLangkah+dt*w.kecepatan*8/(w.tinggi*1.778*.85))%8;
     else{ // berhenti di pose kaki rapat (frame passing terdekat), tidak membeku mid-stride
       const targetFase=[2,5].reduce((a,b)=>Math.abs(((b-w.faseLangkah+12)%8)-4)<Math.abs(((a-w.faseLangkah+12)%8)-4)?b:a);
       let d=((targetFase-w.faseLangkah+12)%8)-4;
@@ -207,10 +208,15 @@ function gambarWarga(t){
     w.belakang+=(((w.peran==='beli')?1:0)-w.belakang)*Math.min(1,dt*3.5);
     if(w.belakang<.01)w.belakang=0; if(w.belakang>.99)w.belakang=1;
     w.img.style.opacity=1-w.belakang;
-    w.imgB.style.opacity=(w.walking?Math.max(0,(frac-.55)/.45):0)*(1-w.belakang);
+    // crossfade sangat pendek di ujung fase saja: crossfade panjang bikin kaki ganda hantu
+    w.imgB.style.opacity=(w.walking?Math.max(0,(frac-.88)/.12):0)*(1-w.belakang);
     w.imgC.style.opacity=w.belakang;
     w.imgC.style.transform=`scaleX(${w.arah})`; // netralkan flip elemen: belakang selalu orientasi sama
-    const langkah=w.walking?-Math.abs(Math.sin(w.faseLangkah*Math.PI/2))*.18:0;
+    // badan naik-turun seirama langkah: terendah saat kontak tumit (fase 0/4, lutut menekuk
+    // menahan berat), tertinggi saat passing (fase 2/6, kaki tumpu lurus)
+    const langkah=w.walking?Math.cos(w.faseLangkah*Math.PI/2)*.55:0;
+    // berat badan bergeser kiri-kanan kecil tiap langkah
+    const goyang=w.walking?Math.sin(w.faseLangkah*Math.PI/2)*.5:0;
     // makin dekat ke warung (lane makin ke belakang) badan makin kecil, wajar perspektif
     const skala=Math.max(.70,Math.min(1.02,1.05-w.bawahAktual*.012));
     w.bayangan.style.left=(w.left+w.lebar/2-w.lebar*.21*skala)+'%';w.bayangan.style.width=(w.lebar*.42*skala)+'%';
@@ -223,7 +229,7 @@ function gambarWarga(t){
     const targetCondong=w.walking?(w.arah>0?1.3:-1.3):(w.peran==='beli'&&w.menunjuk?-2.2:0);
     w.condong+=(targetCondong-w.condong)*Math.min(1,dt*4);
     const angguk=(w.talking||t<w.senangSampai)?Math.sin(t/160+w.fase)*.7:0;
-    w.el.style.transform=`translateY(${langkah}%) rotate(${w.condong+angguk}deg) scale(${skala*(w.arah>0?1:-1)},${skala})`;
+    w.el.style.transform=`translateY(${langkah}%) rotate(${w.condong+angguk+goyang}deg) scale(${skala*(w.arah>0?1:-1)},${skala})`;
     w.el.style.transformOrigin='50% 100%';
   }
   labelHakim.classList.toggle('bicara',hakimBicara);
