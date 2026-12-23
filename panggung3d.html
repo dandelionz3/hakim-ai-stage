@@ -6,172 +6,86 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hakim AI — Cek Aura dari Nama</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
-html,body{height:100%;background:#071228;overflow:hidden}
-#wrap{height:100%;display:flex;align-items:center;justify-content:center;background:#071228}
-#stage{position:relative;height:min(100vh,177.78vw);aspect-ratio:9/16;overflow:hidden;background:#0b1e3a;cursor:pointer;container-type:size}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;cursor:none!important}
+html,body{height:100%;background:#0a0f2e;overflow:hidden;cursor:none!important}
+#wrap{height:100%;display:flex;align-items:center;justify-content:center;background:#0a0f2e}
+#stage{position:relative;height:min(100vh,177.78vw);aspect-ratio:9/16;overflow:hidden;background:#0a0f2e;container-type:size;user-select:none;-webkit-tap-highlight-color:transparent}
 #bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
-#hook{position:absolute;left:50%;top:4.5%;transform:translateX(-50%);white-space:nowrap;max-width:94%;text-align:center;color:#fff;background:rgba(6,16,38,.78);border:1.5px solid rgba(255,196,86,.85);border-radius:999px;padding:8px 16px;font-weight:750;font-size:clamp(13px,3.9cqw,22px);line-height:1.2;box-shadow:0 4px 18px rgba(0,0,0,.45);z-index:9;pointer-events:none}
-#balloon{position:absolute;max-width:62%;background:rgba(255,255,255,.96);color:#12233d;padding:10px 14px;border-radius:16px;font-size:clamp(13px,3.9cqw,19px);font-weight:650;line-height:1.3;opacity:0;transition:opacity .25s;z-index:10;box-shadow:0 8px 22px rgba(0,0,0,.4);pointer-events:none;transform:translate(-50%,-100%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}
+#hook{position:absolute;left:50%;top:5.5%;transform:translateX(-50%);white-space:nowrap;max-width:92%;text-align:center;color:#fff;background:rgba(5,8,32,.6);border:1.5px solid rgba(255,176,32,.8);border-radius:999px;padding:.7cqw 2.4cqw;font-weight:800;letter-spacing:.2px;font-size:3.05cqw;line-height:1.25;text-shadow:0 2px 6px rgba(0,0,0,.85);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 20px rgba(255,176,32,.3);z-index:9;pointer-events:none}
+#balloon{position:absolute;max-width:57%;background:#fff;color:#1c2447;padding:1.4cqw 2cqw;border-radius:16px;font-size:3.55cqw;font-weight:700;line-height:1.35;opacity:0;transition:opacity .12s;z-index:10;box-shadow:0 8px 22px rgba(0,0,0,.4);pointer-events:none;transform:translate(-50%,-100%)}
 #balloon.on{opacity:1}
-#balloon::after{content:"";position:absolute;bottom:-8px;left:50%;margin-left:-9px;border:9px solid transparent;border-top-color:rgba(255,255,255,.96);border-bottom:0}
+#balloon::after{content:"";position:absolute;bottom:-9px;left:50%;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
 </style>
 <script src="three-bundle.js"></script>
+<script src="scene-asli.js"></script>
 </head>
 <body>
 <div id="wrap"><div id="stage">
-  <img id="bg" src="assets/latar-tiktok.svg" alt="">
+  <img id="bg" src="assets/fallback-pos.webp" alt="">
   <div id="hook">Ketik namamu, auramu dibaca hakim</div>
   <div id="balloon"></div>
 </div></div>
 <script>
 "use strict";
-const THREE=window.THREE;
 const stage=document.getElementById('stage'),balloon=document.getElementById('balloon');
+// Urutan sprite sama dengan panggung TikTok: merah, hijab, uban, kuning.
+const SEAT_SLOTS=[44,32,20,8],SEAT_H=[17.7,15.6,15.8,14.9],FRONT_RIGHT=52;
 const WARGA=[
- {id:'merah', x:-0.11, pitch:1.05, rate:1.06},
- {id:'hijab', x: 0.55, pitch:1.25, rate:.98},
- {id:'uban',  x: 1.20, pitch:.78,  rate:.88},
- {id:'kuning',x: 1.86, pitch:1.15, rate:1.02},
+ {id:'merah', pitch:1.05, rate:1.06},
+ {id:'hijab', pitch:1.25, rate:.98},
+ {id:'uban',  pitch:.78,  rate:.88},
+ {id:'kuning',pitch:1.15, rate:1.02},
 ];
+WARGA.forEach((w,i)=>{w.sprite=i;w.right=SEAT_SLOTS[i];w.phase='sitting';w.transitionMs=0;w.walking=false;w.frame=0;w.talking=false;w.sibuk=false;});
 const SUARA={hakim:{pitch:.55,rate:.94}};
 WARGA.forEach(w=>SUARA[w.id]={pitch:w.pitch,rate:w.rate});
-const LANTAI=-2.2;
-
-// ---------- scene Three.js ----------
-const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:'low-power'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.15));
-renderer.domElement.id='gl';
-stage.insertBefore(renderer.domElement,document.getElementById('hook'));
-const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(50,9/16,.1,50);
-camera.position.set(0,0,10);
-scene.add(new THREE.AmbientLight(0xbfd4ff,.9));
-const lampu=new THREE.PointLight(0xffc98a,18,9);lampu.position.set(-1.6,.4,2.2);scene.add(lampu);
-const lampu2=new THREE.PointLight(0x8fb7ff,8,10);lampu2.position.set(2.2,2.6,2);scene.add(lampu2);
-
-const loader=new THREE.TextureLoader();
-function tekstur(url){const t=loader.load(url);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;return t;}
-// latar plane besar (DOM #bg tampil duluan di belakang, jadi tidak pernah blank)
-const latar=new THREE.Mesh(new THREE.PlaneGeometry(6.3,11.2),
-  new THREE.MeshBasicMaterial({transparent:true,opacity:0}));
-latar.position.set(0,0,-2.4);scene.add(latar);
-// cahaya hangat lembut di pos hakim
-function glow(x,y,z,skala,warna,op){
-  const c=document.createElement('canvas');c.width=c.height=128;
-  const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,4,64,64,64);
-  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');
-  g.fillStyle=gr;g.fillRect(0,0,128,128);
-  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),color:warna,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));
-  m.position.set(x,y,z);m.scale.set(skala,skala,1);scene.add(m);return m;
+let hakimBicara=false;
+const keadaan={
+  face:'sambut',
+  get judgeTalking(){return hakimBicara;},
+  voiceLevel:()=>hakimBicara||WARGA.some(w=>w.talking)?.55+.35*Math.sin(Date.now()/90):0,
+  warga:WARGA.map(w=>({key:w.id,sprite:w.sprite,get right(){return w.right;},get phase(){return w.phase;},get transitionMs(){return w.transitionMs;},get walking(){return w.walking;},get frame(){return w.frame;},jumping:false,get talking(){return w.talking;}})),
+};
+// Adegan persis panggung TikTok: kelas Stage3D asli (scene-asli.js),
+// bukan gambar ulang. Alas fallback-pos.webp tampil sampai frame
+// pertama tergambar, persis cara App TikTok.
+let scene3d=null,canvasGl=null,cobaLagi=0;
+function buatScene(){
+  if(canvasGl)canvasGl.remove();
+  canvasGl=document.createElement('canvas');canvasGl.id='gl';
+  stage.insertBefore(canvasGl,document.getElementById('hook'));
+  scene3d=new window.Stage3D(canvasGl,{
+    judgeFaces:{sambut:'assets/hakim-sambut.webp',kaget:'assets/hakim-sambut.webp',mikir:'assets/hakim-sambut.webp',ketawa:'assets/hakim-sambut.webp'},
+    duduk:WARGA.map(w=>'assets/duduk-depan-'+w.id+'.png'),
+    walk:WARGA.map(w=>[1,2,3,4].map(n=>'assets/jalan-depan-'+w.id+'-'+n+'.png')),
+    kursi:'assets/kursi-warga.webp',
+  },{
+    onReady:()=>{canvasGl.style.opacity='1';cobaLagi=0;},
+    onError:()=>{canvasGl.style.opacity='0';cobaLagi++;setTimeout(buatScene,Math.min(30000,4000*cobaLagi));},
+  });
+  scene3d.update(keadaan);
 }
-const glowPos=glow(-1.35,-.5,-.6,4.6,0xffb45e,.10);
-glow(1.75,3.55,-1.2,2.2,0xcfe2ff,.08); // halo bulan
-// kunang-kunang
-const JUMLAH_KUNANG=70,kunangPos=new Float32Array(JUMLAH_KUNANG*3),kunangFase=[];
-for(let i=0;i<JUMLAH_KUNANG;i++){
-  kunangPos[i*3]=-2.6+Math.random()*5.2;kunangPos[i*3+1]=-3.6+Math.random()*7;kunangPos[i*3+2]=-.5+Math.random()*2;
-  kunangFase.push(Math.random()*Math.PI*2);
-}
-const kunangGeo=new THREE.BufferGeometry();
-kunangGeo.setAttribute('position',new THREE.BufferAttribute(kunangPos,3));
-const kunang=new THREE.Points(kunangGeo,new THREE.PointsMaterial({color:0xffe9a3,size:.09,map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})(),transparent:true,opacity:.4,depthWrite:false,blending:THREE.AdditiveBlending}));
-scene.add(kunang);
-
-function buatSprite(url,tinggi){
-  const mat=new THREE.SpriteMaterial({map:tekstur(url),transparent:true,depthWrite:false});
-  const s=new THREE.Sprite(mat);s.center.set(.5,0);
-  s.userData.tinggi=tinggi;
-  const img=new Image();img.onload=()=>{s.scale.set(tinggi*img.naturalWidth/img.naturalHeight,tinggi,1);s.userData.lebar=s.scale.x;};
-  img.src=url;s.scale.set(tinggi*.5,tinggi,1);
-  scene.add(s);return s;
-}
-// hakim duduk di belakang meja pos
-const hakim=buatSprite('assets/hakim-duduk.png',.95);
-hakim.position.set(-0.80,-1.58,.2);
-// warga + kursi kosong (kursi hanya tampil saat warga berdiri jalan)
-WARGA.forEach(w=>{
-  w.homeX=w.x;w.z=.6;w.sibuk=false;w.bicara=false;
-  w.kursi=buatSprite('assets/kursi-warga.webp',.82);
-  w.kursi.position.set(w.x,LANTAI,.45);w.kursi.visible=false;
-  w.sprite=buatSprite('assets/duduk-depan-'+w.id+'.png',1.3);
-  w.sprite.position.set(w.x,LANTAI,w.z);
-  w.texDuduk=w.sprite.material.map;
-  w.texJalan=[1,2,3,4].map(n=>tekstur('assets/jalan-depan-'+w.id+'-'+n+'.png'));
-});
-function ukuran(){
-  const r=stage.getBoundingClientRect();
-  renderer.setSize(r.width,r.height,false);
-  camera.aspect=r.width/r.height;camera.updateProjectionMatrix();
-}
-addEventListener('resize',ukuran);ukuran();
-
-let bicaraSiapa=null;
-const jam=new THREE.Clock();
-function animasi(){
-  requestAnimationFrame(animasi);
-  const t=jam.getElapsedTime();
-  camera.position.x=Math.sin(t*.11)*.09;
-  camera.position.y=Math.sin(t*.07)*.05;
-  camera.lookAt(0,0,0);
-  lampu.intensity=17+Math.sin(t*7.3)*1.1+Math.sin(t*13.7)*.7;
-  glowPos.material.opacity=.10+Math.sin(t*2.1)*.015;
-  const pos=kunangGeo.attributes.position;
-  for(let i=0;i<JUMLAH_KUNANG;i++){
-    pos.array[i*3]+=Math.sin(t*.6+kunangFase[i])*.0009;
-    pos.array[i*3+1]+=Math.cos(t*.45+kunangFase[i]*1.7)*.0007;
-  }
-  pos.needsUpdate=true;
-  kunang.material.opacity=.32+Math.sin(t*1.8)*.14;
-  // napas / goyang / angguk prosedural, wajah sprite asli diam
-  const goyang=(s,fase,kuat)=>{
-    const bicara=bicaraSiapa===s;
-    const f=bicara?7.2:1.9, a=bicara?.016:.008;
-    s.position.y=s.userData.yDasar+Math.abs(Math.sin(t*f+fase))*a*kuat;
-    s.material.rotation=Math.sin(t*(bicara?3.6:1.1)+fase)*(bicara?.02:.008);
-  };
-  hakim.userData.yDasar=-1.58;goyang(hakim,0,1);
-  WARGA.forEach((w,i)=>{if(!w.sibuk){w.sprite.userData.yDasar=LANTAI;goyang(w.sprite,i*1.3,1);}});
-  renderer.render(scene,camera);
-}
-animasi();
-
-// ---------- jalan prosedural ----------
-function jalanKe(w,tujuanX,tujuanZ,tinggiTujuan,durasi){
+buatScene();
+setInterval(()=>{for(const w of WARGA)if(w.walking)w.frame=(w.frame+1)%4;},150);
+// Gerak warga persis App TikTok: right % + fase + durasi dari jarak.
+function gerakWarga(w,target,phase){
   return new Promise(selesai=>{
-    const s=w.sprite,x0=s.position.x,z0=s.position.z,h0=s.userData.tinggi;
-    const lebarRasio=(s.userData.lebar||h0*.5)/h0;
-    let f=0;const iv=setInterval(()=>{f=(f+1)%4;s.material.map=w.texJalan[f];s.material.needsUpdate=true;},240);
-    const mulai=performance.now();
-    (function langkah(now){
-      const p=Math.min(1,(now-mulai)/durasi),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
-      s.position.x=x0+(tujuanX-x0)*e;
-      s.position.z=z0+(tujuanZ-z0)*e;
-      const h=h0+(tinggiTujuan-h0)*e;s.userData.tinggi=h;
-      s.scale.set(h*lebarRasio,h,1);
-      s.position.y=LANTAI+Math.abs(Math.sin(p*Math.PI*7))*.05;
-      s.material.rotation=Math.sin(p*Math.PI*7)*.03;
-      if(p<1)requestAnimationFrame(langkah);
-      else{clearInterval(iv);s.position.y=LANTAI;s.material.rotation=0;selesai();}
-    })(mulai);
+    const dist=Math.abs(target-w.right);
+    if(dist<0.5){w.right=target;w.phase=phase==='returning'?'sitting':'front';return selesai();}
+    w.transitionMs=Math.max(850,Math.round(dist/30*1000));
+    w.phase=phase;w.walking=true;w.right=target;
+    setTimeout(()=>{w.walking=false;w.phase=phase==='returning'?'sitting':'front';w.transitionMs=0;selesai();},w.transitionMs+30);
   });
 }
-async function wargaMaju(w){
-  if(w.sibuk)return;w.sibuk=true;w.kursi.visible=true;
-  await jalanKe(w,.15,1.9,1.95,1900);
-}
-async function wargaPulang(w){
-  await jalanKe(w,w.homeX,.6,1.3,1900);
-  w.sprite.material.map=w.texDuduk;w.sprite.material.needsUpdate=true;
-  w.kursi.visible=false;w.sibuk=false;
-}
+async function wargaMaju(w){if(w.sibuk)return;w.sibuk=true;await gerakWarga(w,FRONT_RIGHT,'leaving');}
+async function wargaPulang(w){await gerakWarga(w,SEAT_SLOTS[w.sprite],'returning');w.sibuk=false;}
 
 // ---------- antrean, musik, suara (adaptasi index.html) ----------
 let aktif=false,epoch=0,bicaraSekarang=null;
 const antre=[],log=[];
 const PRIO={gift:0,comment:1,join:2,follow:2,share:2};
-window.__stage={log,antre,aktif:()=>aktif,tangani:null,scene,camera,renderer,WARGA,hakim};
+window.__stage={log,antre,aktif:()=>aktif,tangani:null,WARGA,keadaan,get scene3d(){return scene3d;}};
 
 const musik=new Audio();musik.volume=.12;musik.preload='auto';
 let trek=[1,2,3,4,5].sort(()=>Math.random()-.5),ti=0;
@@ -180,21 +94,26 @@ musik.addEventListener('ended',mainMusik);
 function redup(on){const target=on?.035:.12;const langkah=()=>{const d=target-musik.volume;if(Math.abs(d)<.01){musik.volume=target;return;}musik.volume+=d*.25;setTimeout(langkah,60);};langkah();}
 
 function posisiBalon(siapa){
-  const s=siapa==='hakim'?hakim:WARGA.find(x=>x.id===siapa).sprite;
-  const v=new THREE.Vector3(s.position.x,s.position.y+s.userData.tinggi+.12,s.position.z).project(camera);
+  let cx,atas;
+  if(siapa==='hakim'){cx=58;atas=45;}
+  else{
+    const w=WARGA.find(x=>x.id===siapa);
+    if(w.phase==='front'||w.phase==='leaving'){cx=100-w.right-9;atas=100-3.5-22;}
+    else{cx=100-w.right-6.5;atas=100-23-SEAT_H[w.sprite];}
+  }
   const lebarPersen=stage.clientWidth?balloon.offsetWidth/stage.clientWidth*100:50;
-  const tengah=Math.min(100-lebarPersen/2-2,Math.max(lebarPersen/2+2,(v.x*.5+.5)*100));
+  const tengah=Math.min(100-lebarPersen/2-2,Math.max(lebarPersen/2+2,cx));
   balloon.style.left=tengah+'%';
-  balloon.style.top=Math.max(16,(-.5*v.y+.5)*100)+'%';
+  balloon.style.top=Math.max(13,atas)+'%';
 }
 function ucap(siapa,teks,ep,penonton){
   return new Promise(selesai=>{
     if(ep!==undefined&&ep!==epoch)return selesai(false);
     balloon.textContent=teks;balloon.classList.add('on');posisiBalon(siapa);
-    bicaraSiapa=siapa==='hakim'?hakim:WARGA.find(x=>x.id===siapa).sprite;
+    hakimBicara=siapa==='hakim';WARGA.forEach(w=>w.talking=w.id===siapa);
     redup(true);log.push({siapa,teks,t:Date.now()});
     let beres=false;
-    const tutup=()=>{if(beres)return;beres=true;balloon.classList.remove('on');bicaraSiapa=null;redup(false);selesai(true);};
+    const tutup=()=>{if(beres)return;beres=true;balloon.classList.remove('on');hakimBicara=false;WARGA.forEach(w=>w.talking=false);redup(false);selesai(true);};
     bicaraSekarang={tutup,penonton:!!penonton};
     const durasi=Math.min(16000,Math.max(2200,teks.length*85));
     const pengaman=setTimeout(tutup,durasi+2500);
@@ -321,12 +240,11 @@ async function obrolSepi(){
 }
 async function jalanSebentar(){
   const w=WARGA[jalanIdx++%WARGA.length];
-  if(w.sibuk)return;w.sibuk=true;w.kursi.visible=true;
-  await jalanKe(w,w.homeX-.55,1.1,1.52,2400);
+  if(w.sibuk)return;w.sibuk=true;
+  await gerakWarga(w,Math.min(58,SEAT_SLOTS[w.sprite]+14),'leaving');
   await new Promise(r=>setTimeout(r,600));
-  await jalanKe(w,w.homeX,.6,1.3,2400);
-  w.sprite.material.map=w.texDuduk;w.sprite.material.needsUpdate=true;
-  w.kursi.visible=false;w.sibuk=false;
+  await gerakWarga(w,SEAT_SLOTS[w.sprite],'returning');
+  w.sibuk=false;
 }
 
 // ---------- masukan penonton ----------
