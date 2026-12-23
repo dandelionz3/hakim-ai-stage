@@ -19,6 +19,8 @@ html,body{height:100%;background:#0a0f2e;overflow:hidden;cursor:none!important}
 .warga img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block}
 #balloon{position:absolute;left:32.5%;top:25.8%;width:max-content;max-width:55%;background:rgba(255,255,255,.88);color:#1c2447;padding:1cqw 1.6cqw;border-radius:14px;font-size:2.45cqw;font-weight:600;line-height:1.3;opacity:0;transition:opacity .12s;z-index:10;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;transform:translate(-50%,-100%)}
 #balloon.on{opacity:1}
+.label-nama{position:absolute;transform:translateX(-50%);background:rgba(10,15,46,.72);color:#fff;font-size:2.1cqw;font-weight:700;padding:.25cqw 1.4cqw;border-radius:999px;pointer-events:none;z-index:9;white-space:nowrap;transition:background .15s,box-shadow .15s}
+.label-nama.bicara{background:#ffb020;color:#3a2400;box-shadow:0 0 14px 3px rgba(255,196,64,.85)}
 #balloon .nama{display:block;font-size:1.9cqw;font-weight:800;letter-spacing:.04em;color:#8a5a00;margin-bottom:.2cqw}
 </style>
 </head>
@@ -49,10 +51,10 @@ const PRODUK=[
 const stage=document.getElementById('stage'),balloon=document.getElementById('balloon');
 const SEAT_SLOTS=[44,32,20,8],SEAT_H=[17.7,15.6,15.8,14.9],FRONT_RIGHT=52;
 const WARGA=[
- {id:'merah', pitch:1.05, rate:1.06, mulai:2,  cepat:3.1, bawah:11.5, tinggi:21, lebar:27},
- {id:'hijab', pitch:1.25, rate:.98,  mulai:30, cepat:2.6, bawah:7.5,  tinggi:23, lebar:23},
- {id:'uban',  pitch:.78,  rate:.88,  mulai:74, cepat:2.2, bawah:13,   tinggi:20, lebar:25},
- {id:'kuning',pitch:1.15, rate:1.02, mulai:52, cepat:3.9, bawah:2,    tinggi:24, lebar:23},
+ {id:'merah', nama:'Budi', pitch:1.05, rate:1.06, mulai:2,  cepat:3.1, bawah:11.5, tinggi:21.9, lebar:30.4},
+ {id:'hijab', nama:'Sari', pitch:1.25, rate:.98,  mulai:30, cepat:2.6, bawah:7.5,  tinggi:23.9, lebar:30.3},
+ {id:'uban',  nama:'Pak Dodi', pitch:.78,  rate:.88,  mulai:66, cepat:2.2, bawah:13,   tinggi:20.8, lebar:26.2},
+ {id:'kuning',nama:'Rina', pitch:1.15, rate:1.02, mulai:48, cepat:3.9, bawah:2,    tinggi:25.1, lebar:35.1},
 ];
 WARGA.forEach((w,i)=>{w.sprite=i;w.left=w.mulai;w.right=100-w.mulai-w.lebar;w.phase='front';w.transitionMs=0;w.walking=true;w.frame=i%4;w.talking=false;w.berhenti=false;w.arah=i%2? -1:1;w.bawahAktual=w.bawah;w.hindar=0;w.kecepatan=0;});
 const SUARA={hakim:{pitch:.55,rate:.94}};
@@ -69,9 +71,14 @@ let scene3d=null;
 for(const w of WARGA){
   const el=document.createElement('div');el.className='warga';el.id='warga-'+w.id;
   el.style.cssText=`left:${w.left}%;bottom:${w.bawah}%;height:${w.tinggi}%;width:${w.lebar}%;z-index:${w.bawah<5?8:6}`;
-  el.innerHTML=`<img src="assets/warga-ilustrasi-${w.id}.png" alt="">`;
-  stage.insertBefore(el,balloon);w.el=el;w.img=el.firstChild;w.fase=Math.random()*6.28;w.condong=0;
+  el.innerHTML=`<img src="assets/jalan-${w.id}-0.png" alt="">`;
+  stage.insertBefore(el,balloon);w.el=el;w.img=el.firstChild;w.fase=Math.random()*6.28;w.condong=0;w.faseLangkah=Math.random()*8;w.frameJalan=-1;
+  for(let p=0;p<8;p++){const im=new Image();im.src=`assets/jalan-${w.id}-${p}.png`;}
+  const lab=document.createElement('div');lab.className='label-nama';lab.textContent=w.nama;
+  stage.insertBefore(lab,balloon);w.label=lab;
 }
+const labelHakim=document.createElement('div');labelHakim.className='label-nama';labelHakim.textContent='Hakim';
+labelHakim.style.cssText='left:41%;top:40.2%;transform:translate(-50%,-100%)';stage.insertBefore(labelHakim,balloon);
 let waktuTerakhir=performance.now();
 function gambarWarga(t){
   const dt=Math.min(.05,(t-waktuTerakhir)/1000);waktuTerakhir=t;
@@ -102,13 +109,22 @@ function gambarWarga(t){
     w.el.style.left=w.left+'%';
     w.el.style.bottom=w.bawahAktual+'%';
     w.el.style.zIndex=w.bawahAktual<5?8:w.bawahAktual<10?7:6;
-    const langkah=w.walking?Math.abs(Math.sin(t/(300-Math.min(120,w.kecepatan*28))+w.fase))*-1.6:Math.sin(t/700+w.fase)*.25;
+    if(w.walking)w.faseLangkah=(w.faseLangkah+dt*w.kecepatan*2.6)%8;
+    const frameBaru=w.walking?Math.floor(w.faseLangkah)%8:0;
+    if(frameBaru!==w.frameJalan){w.frameJalan=frameBaru;w.frame=frameBaru;w.img.src=`assets/jalan-${w.id}-${frameBaru}.png`;}
+    const langkah=w.walking?-Math.abs(Math.sin(w.faseLangkah*Math.PI/2))*1.5:Math.sin(t/700+w.fase)*.25;
+    w.label.style.left=(w.left+w.lebar/2)+'%';
+    w.label.style.bottom=(w.bawahAktual+w.tinggi-2.0)+'%';
+    w.label.style.transform=`translateX(-50%) scale(${w.talking?1.22:1})`;
+    w.label.classList.toggle('bicara',!!w.talking);
     const targetCondong=w.walking?(w.arah>0?3.4:-3.4):0;
     w.condong+=(targetCondong-w.condong)*Math.min(1,dt*5);
     const angguk=w.talking?Math.sin(t/130+w.fase)*2.2:0;
     w.el.style.transform=`translateY(${langkah}%) rotate(${w.condong+angguk}deg) scaleX(${w.arah>0?1:-1})`;
     w.el.style.transformOrigin='50% 100%';
   }
+  labelHakim.classList.toggle('bicara',hakimBicara);
+  labelHakim.style.transform=`translate(-50%,-100%) scale(${hakimBicara?1.22:1})`;
   requestAnimationFrame(gambarWarga);
 }
 requestAnimationFrame(gambarWarga);
