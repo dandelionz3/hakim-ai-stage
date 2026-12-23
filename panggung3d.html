@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="id" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8"><meta name="google" content="notranslate">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hakim AI — Cek Aura dari Nama</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+html,body{height:100%;background:#071228;overflow:hidden}
+#wrap{height:100%;display:flex;align-items:center;justify-content:center;background:#071228}
+#stage{position:relative;height:min(100vh,177.78vw);aspect-ratio:9/16;overflow:hidden;background:#0b1e3a;cursor:pointer;container-type:size}
+#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hook{position:absolute;left:50%;top:3.2%;transform:translateX(-50%);width:92%;text-align:center;color:#fff;font-weight:800;font-size:clamp(17px,5.4cqw,30px);line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.75),0 0 22px rgba(80,140,255,.55);z-index:9;pointer-events:none}
+#balloon{position:absolute;max-width:62%;background:rgba(255,255,255,.96);color:#12233d;padding:10px 14px;border-radius:16px;font-size:clamp(13px,3.9cqw,19px);font-weight:650;line-height:1.3;opacity:0;transition:opacity .25s;z-index:10;box-shadow:0 8px 22px rgba(0,0,0,.4);pointer-events:none;transform:translate(-50%,-100%)}
+#balloon.on{opacity:1}
+#balloon::after{content:"";position:absolute;bottom:-8px;left:50%;margin-left:-9px;border:9px solid transparent;border-top-color:rgba(255,255,255,.96);border-bottom:0}
+</style>
+<script src="three-bundle.js"></script>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <img id="bg" src="assets/latar-pos.webp" alt="">
+  <div id="hook">Ketik namamu, auramu dibaca hakim</div>
+  <div id="balloon"></div>
+</div></div>
+<script>
+"use strict";
+const THREE=window.THREE;
+const stage=document.getElementById('stage'),balloon=document.getElementById('balloon');
+const WARGA=[
+ {id:'merah', x:-0.17, pitch:1.05, rate:1.06},
+ {id:'hijab', x: 0.62, pitch:1.25, rate:.98},
+ {id:'uban',  x: 1.33, pitch:.78,  rate:.88},
+ {id:'kuning',x: 2.02, pitch:1.15, rate:1.02},
+];
+const SUARA={hakim:{pitch:.55,rate:.94}};
+WARGA.forEach(w=>SUARA[w.id]={pitch:w.pitch,rate:w.rate});
+const LANTAI=-4.06;
+
+// ---------- scene Three.js ----------
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.15));
+renderer.domElement.id='gl';
+stage.insertBefore(renderer.domElement,document.getElementById('hook'));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(50,9/16,.1,50);
+camera.position.set(0,0,10);
+scene.add(new THREE.AmbientLight(0xbfd4ff,.9));
+const lampu=new THREE.PointLight(0xffc98a,18,9);lampu.position.set(-1.6,.4,2.2);scene.add(lampu);
+const lampu2=new THREE.PointLight(0x8fb7ff,8,10);lampu2.position.set(2.2,2.6,2);scene.add(lampu2);
+
+const loader=new THREE.TextureLoader();
+function tekstur(url){const t=loader.load(url);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;return t;}
+// latar plane besar (DOM #bg tampil duluan di belakang, jadi tidak pernah blank)
+const latar=new THREE.Mesh(new THREE.PlaneGeometry(6.3,11.2),
+  new THREE.MeshBasicMaterial({map:tekstur('assets/latar-pos.webp')}));
+latar.position.set(0,0,-2.4);scene.add(latar);
+// cahaya hangat lembut di pos hakim
+function glow(x,y,z,skala,warna,op){
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,4,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),color:warna,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));
+  m.position.set(x,y,z);m.scale.set(skala,skala,1);scene.add(m);return m;
+}
+const glowPos=glow(-1.35,-.5,-.6,4.6,0xffb45e,.20);
+glow(1.75,3.55,-1.2,2.2,0xcfe2ff,.16); // halo bulan
+// kunang-kunang
+const JUMLAH_KUNANG=70,kunangPos=new Float32Array(JUMLAH_KUNANG*3),kunangFase=[];
+for(let i=0;i<JUMLAH_KUNANG;i++){
+  kunangPos[i*3]=-2.6+Math.random()*5.2;kunangPos[i*3+1]=-3.6+Math.random()*7;kunangPos[i*3+2]=-.5+Math.random()*2;
+  kunangFase.push(Math.random()*Math.PI*2);
+}
+const kunangGeo=new THREE.BufferGeometry();
+kunangGeo.setAttribute('position',new THREE.BufferAttribute(kunangPos,3));
+const kunang=new THREE.Points(kunangGeo,new THREE.PointsMaterial({color:0xffe9a3,size:.09,map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})(),transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending}));
+scene.add(kunang);
+
+function buatSprite(url,tinggi){
+  const mat=new THREE.SpriteMaterial({map:tekstur(url),transparent:true,depthWrite:false});
+  const s=new THREE.Sprite(mat);s.center.set(.5,0);
+  s.userData.tinggi=tinggi;
+  const img=new Image();img.onload=()=>{s.scale.set(tinggi*img.naturalWidth/img.naturalHeight,tinggi,1);s.userData.lebar=s.scale.x;};
+  img.src=url;s.scale.set(tinggi*.5,tinggi,1);
+  scene.add(s);return s;
+}
+// hakim duduk di belakang meja pos
+const hakim=buatSprite('assets/hakim-sambut.png',1.62);
+hakim.position.set(-1.08,-1.18,.2);
+// warga + kursi kosong (kursi hanya tampil saat warga berdiri jalan)
+WARGA.forEach(w=>{
+  w.homeX=w.x;w.z=.6;w.sibuk=false;w.bicara=false;
+  w.kursi=buatSprite('assets/kursi-warga.webp',1.02);
+  w.kursi.position.set(w.x,LANTAI,.45);w.kursi.visible=false;
+  w.sprite=buatSprite('assets/duduk-depan-'+w.id+'.png',1.78);
+  w.sprite.position.set(w.x,LANTAI,w.z);
+  w.texDuduk=w.sprite.material.map;
+  w.texJalan=[1,2,3,4].map(n=>tekstur('assets/jalan-depan-'+w.id+'-'+n+'.png'));
+});
+function ukuran(){
+  const r=stage.getBoundingClientRect();
+  renderer.setSize(r.width,r.height,false);
+  camera.aspect=r.width/r.height;camera.updateProjectionMatrix();
+}
+addEventListener('resize',ukuran);ukuran();
+
+let bicaraSiapa=null;
+const jam=new THREE.Clock();
+function animasi(){
+  requestAnimationFrame(animasi);
+  const t=jam.getElapsedTime();
+  camera.position.x=Math.sin(t*.11)*.09;
+  camera.position.y=Math.sin(t*.07)*.05;
+  camera.lookAt(0,0,0);
+  lampu.intensity=17+Math.sin(t*7.3)*1.1+Math.sin(t*13.7)*.7;
+  glowPos.material.opacity=.19+Math.sin(t*2.1)*.025;
+  const pos=kunangGeo.attributes.position;
+  for(let i=0;i<JUMLAH_KUNANG;i++){
+    pos.array[i*3]+=Math.sin(t*.6+kunangFase[i])*.0009;
+    pos.array[i*3+1]+=Math.cos(t*.45+kunangFase[i]*1.7)*.0007;
+  }
+  pos.needsUpdate=true;
+  kunang.material.opacity=.55+Math.sin(t*1.8)*.25;
+  // napas / goyang / angguk prosedural, wajah sprite asli diam
+  const goyang=(s,fase,kuat)=>{
+    const bicara=bicaraSiapa===s;
+    const f=bicara?7.2:1.9, a=bicara?.016:.008;
+    s.position.y=s.userData.yDasar+Math.abs(Math.sin(t*f+fase))*a*kuat;
+    s.material.rotation=Math.sin(t*(bicara?3.6:1.1)+fase)*(bicara?.02:.008);
+  };
+  hakim.userData.yDasar=-1.18;goyang(hakim,0,1);
+  WARGA.forEach((w,i)=>{if(!w.sibuk){w.sprite.userData.yDasar=LANTAI;goyang(w.sprite,i*1.3,1);}});
+  renderer.render(scene,camera);
+}
+animasi();
+
+// ---------- jalan prosedural ----------
+function jalanKe(w,tujuanX,tujuanZ,tinggiTujuan,durasi){
+  return new Promise(selesai=>{
+    const s=w.sprite,x0=s.position.x,z0=s.position.z,h0=s.userData.tinggi;
+    const lebarRasio=(s.userData.lebar||h0*.5)/h0;
+    let f=0;const iv=setInterval(()=>{f=(f+1)%4;s.material.map=w.texJalan[f];s.material.needsUpdate=true;},240);
+    const mulai=performance.now();
+    (function langkah(now){
+      const p=Math.min(1,(now-mulai)/durasi),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+      s.position.x=x0+(tujuanX-x0)*e;
+      s.position.z=z0+(tujuanZ-z0)*e;
+      const h=h0+(tinggiTujuan-h0)*e;s.userData.tinggi=h;
+      s.scale.set(h*lebarRasio,h,1);
+      s.position.y=LANTAI+Math.abs(Math.sin(p*Math.PI*7))*.05;
+      s.material.rotation=Math.sin(p*Math.PI*7)*.03;
+      if(p<1)requestAnimationFrame(langkah);
+      else{clearInterval(iv);s.position.y=LANTAI;s.material.rotation=0;selesai();}
+    })(mulai);
+  });
+}
+async function wargaMaju(w){
+  if(w.sibuk)return;w.sibuk=true;w.kursi.visible=true;
+  await jalanKe(w,.15,1.9,2.15,1900);
+}
+async function wargaPulang(w){
+  await jalanKe(w,w.homeX,.6,1.78,1900);
+  w.sprite.material.map=w.texDuduk;w.sprite.material.needsUpdate=true;
+  w.kursi.visible=false;w.sibuk=false;
+}
+
+// ---------- antrean, musik, suara (adaptasi index.html) ----------
+let aktif=false,epoch=0,bicaraSekarang=null;
+const antre=[],log=[];
+const PRIO={gift:0,comment:1,join:2,follow:2,share:2};
+window.__stage={log,antre,aktif:()=>aktif,tangani:null,scene,camera,renderer,WARGA,hakim};
+
+const musik=new Audio();musik.volume=.12;musik.preload='auto';
+let trek=[1,2,3,4,5].sort(()=>Math.random()-.5),ti=0;
+function mainMusik(){if(!aktif)return;musik.src='musik/dj'+trek[ti%5]+'.mp3';ti++;musik.play().catch(()=>{});}
+musik.addEventListener('ended',mainMusik);
+function redup(on){const target=on?.035:.12;const langkah=()=>{const d=target-musik.volume;if(Math.abs(d)<.01){musik.volume=target;return;}musik.volume+=d*.25;setTimeout(langkah,60);};langkah();}
+
+function posisiBalon(siapa){
+  const s=siapa==='hakim'?hakim:WARGA.find(x=>x.id===siapa).sprite;
+  const v=new THREE.Vector3(s.position.x,s.position.y+s.userData.tinggi+.12,s.position.z).project(camera);
+  balloon.style.left=Math.min(76,Math.max(24,(v.x*.5+.5)*100))+'%';
+  balloon.style.top=((-.5*v.y+.5)*100)+'%';
+}
+function ucap(siapa,teks,ep,penonton){
+  return new Promise(selesai=>{
+    if(ep!==undefined&&ep!==epoch)return selesai(false);
+    posisiBalon(siapa);balloon.textContent=teks;balloon.classList.add('on');
+    bicaraSiapa=siapa==='hakim'?hakim:WARGA.find(x=>x.id===siapa).sprite;
+    redup(true);log.push({siapa,teks,t:Date.now()});
+    let beres=false;
+    const tutup=()=>{if(beres)return;beres=true;balloon.classList.remove('on');bicaraSiapa=null;redup(false);selesai(true);};
+    bicaraSekarang={tutup,penonton:!!penonton};
+    const durasi=Math.min(16000,Math.max(2200,teks.length*85));
+    const pengaman=setTimeout(tutup,durasi+2500);
+    if(aktif&&'speechSynthesis' in window){
+      const u=new SpeechSynthesisUtterance(teks);u.lang='id-ID';
+      const v=speechSynthesis.getVoices().find(v=>/^id/i.test(v.lang));
+      if(v)u.voice=v;
+      u.pitch=SUARA[siapa].pitch;u.rate=SUARA[siapa].rate;
+      u.onend=()=>{clearTimeout(pengaman);setTimeout(tutup,250);};
+      u.onerror=()=>{clearTimeout(pengaman);setTimeout(tutup,Math.min(durasi,4000));};
+      speechSynthesis.speak(u);
+    }else setTimeout(()=>{clearTimeout(pengaman);tutup();},durasi);
+  });
+}
+function potongSepi(){
+  if(bicaraSekarang&&bicaraSekarang.penonton)return;
+  epoch++;
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  if(bicaraSekarang)bicaraSekarang.tutup();
+  balloon.classList.remove('on');
+}
+
+// ---------- isi omongan ----------
+const SAPA=[
+ n=>`Halo ${n}, silakan duduk yang enak. Ketik namamu ya, langsung kubacakan auranya.`,
+ n=>`${n} sudah sampai pos. Sini, duduk dulu. Namamu ketik di komentar, biar auramu kubaca.`,
+ n=>`Selamat malam ${n}. Kursi masih ada, duduk saja. Mau dicek auranya? Ketik namamu.`,
+ n=>`Wah, ada ${n}. Merapat sini. Tulis namamu, nanti kubilang warna auramu malam ini.`,
+ n=>`${n}, masuk saja, jangan malu-malu. Ketik namamu, hakim siap membaca aura.`,
+];
+let sapaIdx=Math.floor(Math.random()*SAPA.length);
+const WARNA=[['emas','hangat dan gampang dipercaya orang'],['biru tenang','kepalanya dingin, mikir dulu baru jalan'],['merah menyala','semangatnya susah dipadamkan'],['hijau segar','hatinya lapang, rezeki suka nempel'],['ungu','intuisinya tajam, sering benar firasatnya'],['putih bersih','niatnya lurus, orang segan mau macam-macam'],['jingga','ceria, kehadirannya bikin suasana hidup'],['perak','tenang di luar, kuat di dalam']];
+const LEMAH=['kadang terlalu mikirin omongan orang','suka menunda kalau sudah capek','terlalu sungkan menolak permintaan orang','kalau sudah kesal, diamnya lama','kadang ragu padahal sudah benar'];
+const PESAN=['hari ini jangan buru-buru mengambil keputusan besar','ada kabar baik dari orang yang sudah lama tidak menyapa','rezeki kecil datang dari arah yang tidak disangka','jaga ucapan hari ini, satu kalimat bisa membuka jalan','istirahat cukup, badanmu lagi minta diperhatikan'];
+function hash(s){let h=0;for(const c of s.toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;return h;}
+const auraSesi={};
+function bacaanAura(nama){
+  const kunci=nama.toLowerCase();
+  if(!auraSesi[kunci]){const h=hash(kunci);auraSesi[kunci]={w:WARNA[h%WARNA.length],l:LEMAH[(h>>3)%LEMAH.length],p:PESAN[(h>>5)%PESAN.length]};}
+  const a=auraSesi[kunci];
+  return `${nama}, auramu ${a.w[0]}. Kamu itu ${a.w[1]}. Sisi lemahmu, ${a.l}. Pesan hakim hari ini: ${a.p}.`;
+}
+const SEPI=[
+ ['merah','Pak hakim, aura orang yang namanya pendek itu gimana?','hakim','Pendek bukan berarti kecil. Aura itu dari cara hidupnya, bukan panjang namanya. Makanya ketik nama kalian, biar kubaca satu-satu.'],
+ ['hijab','Kalau nama panggilan sama nama asli beda, yang dibaca yang mana?','hakim','Yang paling sering dipanggil orang. Nama itu yang nempel di auranya.'],
+ ['uban','Dulu orang kampung percaya nama itu doa.','hakim','Sampai sekarang juga begitu, Pak. Makanya jangan asal memberi nama.'],
+ ['kuning','Aura bisa berubah tidak sih?','hakim','Bisa. Habis sakit, habis jatuh cinta, habis dapat rezeki, warnanya geser. Yang tetap itu dasarnya.'],
+ ['merah','Aku penasaran aura penonton yang diam-diam nonton.','hakim','Yang diam itu biasanya auranya paling penasaran. Ketik saja namamu, tidak dipungut biaya.'],
+ ['hijab','Malam ini posnya ramai ya, Pak hakim.','hakim','Ramai itu bagus. Tinggal tunggu ada yang berani ketik namanya duluan.'],
+ ['kuning','Kalau dua orang namanya sama, auranya sama?','hakim','Dasarnya mirip, jalannya beda. Tanggal lahir dan kebiasaan yang membedakan.'],
+ ['uban','Kopi dulu, Pak hakim?','hakim','Nanti saja. Hakim lagi menunggu nama pertama malam ini.'],
+];
+let sepiIdx=Math.floor(Math.random()*SEPI.length);
+
+let jalanAntre=false,urut=0;
+async function prosesAntre(){
+  if(jalanAntre)return;jalanAntre=true;
+  while(antre.length){
+    antre.sort((a,b)=>a.prio-b.prio||a.urut-b.urut);
+    await antre.shift().fn();
+    await new Promise(r=>setTimeout(r,350));
+  }
+  jalanAntre=false;jadwalSepi();
+}
+function masukAntre(kind,fn){potongSepi();antre.push({prio:PRIO[kind]??2,urut:urut++,fn});prosesAntre();}
+const ucapP=(s,t)=>ucap(s,t,undefined,true);
+let wargaIdx=Math.floor(Math.random()*WARGA.length);
+const wargaBerikut=()=>WARGA[wargaIdx++%WARGA.length];
+
+function tangani(ev){
+  const nama=(ev.name||'kawan').toString().trim()||'kawan';
+  if(ev.kind==='join'){
+    masukAntre('join',async()=>{await ucapP('hakim',SAPA[sapaIdx++%SAPA.length](nama));});
+  }else if(ev.kind==='gift'){
+    masukAntre('gift',async()=>{await ucapP('hakim',`Terima kasih ${nama}, hadiah ${ev.gift||'nya'} sudah sampai pos. Semoga rezekimu balik berkali lipat.`);});
+  }else if(ev.kind==='follow'||ev.kind==='share'){
+    masukAntre(ev.kind,async()=>{await ucapP('hakim',ev.kind==='follow'?`Makasih sudah mengikuti, ${nama}. Duduk yang enak, ketik namamu kalau mau dibaca auranya.`:`Makasih sudah membagikan live ini, ${nama}. Semoga yang datang nanti betah di pos.`);});
+  }else if(ev.kind==='comment'){
+    const teks=(ev.text||'').toString().trim();if(!teks)return;
+    masukAntre('comment',async()=>{
+      const w=wargaBerikut();
+      await wargaMaju(w);
+      try{
+        if(/^(hy+|hai+|halo+|hello+|hei+|pagi|siang|sore|malam|assalamualaikum|permisi)\b/i.test(teks)&&teks.split(/\s+/).length<=4){
+          await ucapP(w.id,teks.length<=40?teks:'Halo, Pak hakim!');
+          await ucapP('hakim',`Halo juga, ${nama}. Silakan duduk. Ketik namamu ya, biar auramu kubacakan.`);
+        }else if(/\?/.test(teks)||/^(apa|kenapa|mengapa|bagaimana|gimana|kapan|siapa|boleh|bisakah|apakah)\b/i.test(teks)){
+          await ucapP(w.id,teks.length<=90?teks:'Pak hakim, ada pertanyaan dari penonton.');
+          await ucapP('hakim',jawabPertanyaan(teks,nama));
+        }else if(/^[A-Za-zÀ-ÿ' .-]{2,40}$/.test(teks)&&teks.split(/\s+/).length<=3){
+          const namaBaca=teks.replace(/\b\w/g,c=>c.toUpperCase());
+          await ucapP(w.id,namaBaca+'.');
+          await ucapP('hakim',bacaanAura(namaBaca));
+        }else{
+          await ucapP(w.id,teks.length<=90?teks:'Ada komentar masuk, Pak hakim.');
+          await ucapP('hakim',`Kudengar, ${nama}. Sini duduk dulu. Kalau mau auramu kubaca, ketik namamu saja.`);
+        }
+      }finally{await wargaPulang(w);}
+    });
+  }
+}
+window.__stage.tangani=tangani;
+function jawabPertanyaan(teks,nama){
+  const t=teks.toLowerCase();
+  if(/zodiak|bintang/.test(t))return `Boleh, ${nama}. Sebut zodiak atau tanggal lahirmu, nanti kubacakan. Tapi malam ini bintang utamanya aura dari nama.`;
+  if(/cinta|jodoh|pacar|pasangan/.test(t))return `${nama}, soal jodoh itu auramu lagi terbuka. Jangan ditutup cuma karena takut kecewa. Ketik namamu, kubaca lebih dalam.`;
+  if(/rezeki|uang|kaya|kerja|usaha|bisnis/.test(t))return `Rezeki itu suka datang ke orang yang auranya tenang, ${nama}. Ketik namamu, kubilang warna auramu dan jalannya.`;
+  if(/sehat|sakit|capek|lelah/.test(t))return `Badan itu jangan dipaksa terus, ${nama}. Istirahat yang cukup. Sambil duduk di pos, ketik namamu, kubacakan auramu.`;
+  if(/aura/.test(t))return `Aura itu warna energi yang nempel dari namamu, ${nama}. Ketik namamu persis, langsung kubaca warnanya.`;
+  return `Pertanyaan bagus, ${nama}. Hakim jawab begini: jalani dulu yang di depan mata, jangan lompat terlalu jauh. Sekarang ketik namamu, biar auramu sekalian kubaca.`;
+}
+
+// ---------- sepi: ngobrol + jalan bergantian ----------
+let timerSepi=null,sedangSepi=false,jalanIdx=0;
+function jadwalSepi(){clearTimeout(timerSepi);timerSepi=setTimeout(obrolSepi,5000+Math.random()*5000);}
+async function obrolSepi(){
+  if(antre.length||jalanAntre||sedangSepi)return jadwalSepi();
+  sedangSepi=true;const ep=epoch;
+  const [a,ta,b,tb]=SEPI[sepiIdx++%SEPI.length];
+  jalanSebentar();
+  if(await ucap(a,ta,ep))await ucap(b,tb,ep);
+  sedangSepi=false;
+  if(!antre.length)jadwalSepi();
+}
+async function jalanSebentar(){
+  const w=WARGA[jalanIdx++%WARGA.length];
+  if(w.sibuk)return;w.sibuk=true;w.kursi.visible=true;
+  await jalanKe(w,w.homeX-.55,1.1,1.95,2400);
+  await new Promise(r=>setTimeout(r,600));
+  await jalanKe(w,w.homeX,.6,1.78,2400);
+  w.sprite.material.map=w.texDuduk;w.sprite.material.needsUpdate=true;
+  w.kursi.visible=false;w.sibuk=false;
+}
+
+// ---------- masukan penonton ----------
+const sudah=new Set(JSON.parse(sessionStorage.getItem('fb-stage3d-seen')||'[]'));
+async function poll(){
+  try{
+    const r=await fetch((location.search.includes('live=1')?'https://raw.githubusercontent.com/dandelionz3/hakim-ai-stage/main/events.json':'events.json')+'?t='+Date.now(),{cache:'no-store'});
+    if(r.ok){
+      const daftar=await r.json();
+      for(const ev of daftar){
+        if(ev&&ev.id!==undefined&&!sudah.has(String(ev.id))){
+          sudah.add(String(ev.id));
+          sessionStorage.setItem('fb-stage3d-seen',JSON.stringify([...sudah].slice(-500)));
+          tangani(ev);
+        }
+      }
+    }
+  }catch(e){}
+  setTimeout(poll,1000);
+}
+poll();jadwalSepi();
+
+function nyalakan(){
+  if(aktif)return;aktif=true;
+  if('speechSynthesis' in window)speechSynthesis.getVoices();
+  mainMusik();
+}
+stage.addEventListener('pointerdown',nyalakan);
+if(new URLSearchParams(location.search).has('test'))nyalakan();
+</script>
+</body>
+</html>
