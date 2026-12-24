@@ -11,6 +11,9 @@ html,body{height:100%;background:#0a0f2e;overflow:hidden;cursor:none!important}
 #wrap{height:100%;display:flex;align-items:center;justify-content:center;background:#0a0f2e}
 #stage{position:relative;height:min(100vh,177.78vw);aspect-ratio:9/16;overflow:hidden;background:#0a0f2e;container-type:size;user-select:none;-webkit-tap-highlight-color:transparent}
 #bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* meja kayu kecil + dua kursi kosong di sebelah kanan warung (perintah user 25 Des 06:33 WIB), datar tanpa bayangan/glow, di belakang warga */
+#meja-kursi{position:absolute;left:62%;bottom:21.5%;width:35%;z-index:3;pointer-events:none}
+#meja-kursi svg{display:block;width:100%;height:auto}
 /* kamera: zoom halus ke pembeli+hakim+etalase pas adegan beli, balon di luar kamera */
 #kamera{position:absolute;inset:0}
 /* Latar ilustrasi warung utuh (warung+hakim+etalase+harga+badge+hook sudah di gambar) */
@@ -36,6 +39,30 @@ html,body{height:100%;background:#0a0f2e;overflow:hidden;cursor:none!important}
 <div id="wrap"><div id="stage">
   <div id="kamera">
   <img id="bg" src="assets/latar-warung-pos.webp" alt="">
+  <div id="meja-kursi" aria-hidden="true"><svg viewBox="0 0 310 150" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#5b3a1e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+      <!-- kursi kiri -->
+      <rect x="18" y="38" width="10" height="62" rx="4" fill="#8a5a33"/>
+      <rect x="18" y="44" width="46" height="10" rx="4" fill="#a06a3b"/>
+      <rect x="18" y="66" width="46" height="10" rx="4" fill="#a06a3b"/>
+      <rect x="14" y="96" width="56" height="11" rx="4" fill="#b57a45"/>
+      <rect x="20" y="107" width="9" height="38" rx="3" fill="#8a5a33"/>
+      <rect x="55" y="107" width="9" height="38" rx="3" fill="#8a5a33"/>
+      <!-- kursi kanan -->
+      <rect x="282" y="38" width="10" height="62" rx="4" fill="#8a5a33"/>
+      <rect x="246" y="44" width="46" height="10" rx="4" fill="#a06a3b"/>
+      <rect x="246" y="66" width="46" height="10" rx="4" fill="#a06a3b"/>
+      <rect x="240" y="96" width="56" height="11" rx="4" fill="#b57a45"/>
+      <rect x="246" y="107" width="9" height="38" rx="3" fill="#8a5a33"/>
+      <rect x="281" y="107" width="9" height="38" rx="3" fill="#8a5a33"/>
+      <!-- meja -->
+      <polygon points="88,78 222,78 238,98 72,98" fill="#c98d54"/>
+      <rect x="72" y="98" width="166" height="10" rx="3" fill="#a06a3b"/>
+      <rect x="92" y="108" width="11" height="37" rx="3" fill="#8a5a33"/>
+      <rect x="207" y="108" width="11" height="37" rx="3" fill="#8a5a33"/>
+      <line x1="103" y1="128" x2="207" y2="128" stroke="#8a5a33" stroke-width="7"/>
+    </g>
+  </svg></div>
   </div>
   <div id="balloon"></div>
 </div></div>
