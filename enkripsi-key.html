@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><title>Enkripsi Stream Key</title>
+<body style="font-family:sans-serif;padding:20px">
+<h2>Enkripsi Stream Key</h2>
+<p>Tempel stream key, tekan tombol, salin hasil enkripsinya.</p>
+<textarea id=k rows=4 style="width:100%"></textarea><br><br>
+<button id=b style="font-size:20px;padding:10px 20px">Enkripsi</button>
+<p>Hasil (aman disalin):</p>
+<textarea id=o rows=6 style="width:100%" readonly></textarea>
+<script src="https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.13/dist/browsers/sodium.js"></script>
+<script>
+document.getElementById('b').onclick=async()=>{
+ await sodium.ready;
+ const pub=sodium.from_base64("g3TiigJkRXRORQH6OwKy8VbEaybe2GuSz9K+uCulIn0=",sodium.base64_variants.ORIGINAL);
+ const msg=sodium.from_string(document.getElementById('k').value.trim());
+ const enc=sodium.crypto_box_seal(msg,pub);
+ document.getElementById('o').value=sodium.to_base64(enc,sodium.base64_variants.ORIGINAL);
+ document.getElementById('k').value='';
+};
+</script>
