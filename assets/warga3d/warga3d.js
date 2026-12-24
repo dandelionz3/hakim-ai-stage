@@ -9,20 +9,9 @@ const FILE={merah:'budi-3d.glb',hijab:'sari-3d.glb',uban:'dodi-3d.glb',kuning:'r
 const KLIP={kuning:{idle:[1,24],lambai:[25,72],samping:[73,176]}};
 const KLIP_UMUM={idle:[1,24],lambai:[1,60],samping:[61,132]};
 const clamp01=v=>Math.max(0,Math.min(1,v));
-// putar tulang mengelilingi sumbu dunia yang benar (rotateOnWorldAxis bawaan
-// bundle ini hanya premultiply lokal, jadi tulang cermin L/R hasilnya asimetris:
-// kaki kanan Pak Dodi hilang ke belakang kaos, lengan menyamping)
-const _pq=new THREE.Quaternion(),_q=new THREE.Quaternion();
-function putarDunia(bone,axis,angle){
-  if(!bone||!angle)return;
-  bone.parent.getWorldQuaternion(_pq);
-  _q.setFromAxisAngle(axis,angle);
-  bone.quaternion.premultiply(_pq.clone().invert().multiply(_q).multiply(_pq));
-}
-const SUMBU_X=new THREE.Vector3(1,0,0),SUMBU_Z=new THREE.Vector3(0,0,1);
-// kaos/kemeja model terlalu panjang menutup pangkuan saat duduk (kaos hijau
-// Pak Dodi menelan kaki, panel putih Sari seperti celemek): hem di bawah
-// pinggul dikompres naik jadi kaos sebatas pinggang seperti patokan ilustrasi
+// kaos/kemeja model terlalu panjang (kaos hijau Pak Dodi menelan kaki,
+// panel putih Sari seperti celemek): hem di bawah pinggul dikompres naik
+// jadi kaos sebatas pinggang seperti patokan ilustrasi
 const HEM={merah:{pelvis:0.90,mesh:['gabung_kaos_merah']},
   hijab:{pelvis:0.78,mesh:['gabung_kemeja_putih','gabung_tosca','gabung_tosca_gelap']},
   uban:{pelvis:0.92,mesh:['gabung_kaos']},
@@ -225,10 +214,9 @@ for(const w of window.__stage.WARGA){
       for(const m of (Array.isArray(mm.material)?mm.material:[mm.material])){
         m.side=THREE.DoubleSide;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;
       }
-    karakter[w.id]={w,model,grup,mixer,actions,tinggiModel,bagian:siapkanWajah(model),mulutMorph,tulang:Object.fromEntries(['pelvis','spine','thigh.L','thigh.R','shin.L','shin.R','foot.L','foot.R','upperarm.L','upperarm.R','forearm.L','forearm.R'].map(n=>[n,model.getObjectByName(n)||model.getObjectByName(n.replace('.',''))])),
-      kepala:model.getObjectByName('head'),posKepala:new THREE.Vector3(),
+    karakter[w.id]={w,model,grup,mixer,actions,tinggiModel,bagian:siapkanWajah(model),mulutMorph,kepala:model.getObjectByName('head'),posKepala:new THREE.Vector3(),
       bobot:{idle:1,lambai:0,samping:0},putarY:0,faseJalan:Math.random()*3};
-    // sprite/rig lama disembunyikan, label+bayangan+tas DOM tetap
+    // sprite/rig lama dihapus tampilannya, label+tas DOM tetap, tanpa bayangan tanah
     w.img.style.display='none';w.canvasRig.style.display='none'; // sprite lama dihapus total, bukan ditumpuk di bawah 3D
     window.__warga3dSiap.push(w.id);
   },undefined,e=>{console.error('warga3d gagal',w.id,e);window.__warga3dSiap.push(w.id+':gagal');});
@@ -255,43 +243,22 @@ function loop(now){
       }
     }
     k.mixer.update(dt);
-    // pose duduk di kursi (gaya Pos Ronda): paha maju, betis turun, badan turun ke dudukan;
-    // dudukFaktor 0..1 dari panggung, transisi berdiri<->duduk halus
-    const duduk=w.dudukFaktor||0;
-    if(duduk>0.001){
-      const T=k.tulang;
-      // sumbu fleksi mengikuti arah hadap grup (transisi jalan->duduk)
-      const sumbuX=new THREE.Vector3(Math.cos(k.putarY),0,-Math.sin(k.putarY));
-      const sumbuZ=new THREE.Vector3(Math.sin(k.putarY),0,Math.cos(k.putarY));
-      for(const sisi of ['L','R']){
-        const arah=sisi==='L'?1:-1;
-        // manusia asli duduk menghadap kamera: paha horizontal rapat ke depan,
-        // lutut ~90 derajat, betis vertikal, telapak rata menapak tanah
-        putarDunia(T['thigh.'+sisi],sumbuX,-1.50*duduk);
-        putarDunia(T['shin.'+sisi],sumbuX,1.45*duduk);
-        // lengan rileks di sisi badan, siku menekuk, tangan bertumpu di paha
-        putarDunia(T['upperarm.'+sisi],sumbuZ,-0.32*arah*duduk);
-        putarDunia(T["upperarm."+sisi],sumbuX,-0.48*duduk);
-        putarDunia(T["forearm."+sisi],sumbuX,-1.12*duduk);
-      }
-      putarDunia(T.spine,sumbuX,0.04*duduk); // punggung tegak bersandar wajar
-    }
     // posisi persen panggung -> dunia ortho, skala perspektif lane sama seperti rig lama
     const skalaLane=Math.max(0.70,Math.min(1.02,1.05-w.bawahAktual*0.012));
     const tinggiDunia=w.tinggi/100*16*skalaLane;
     const s=tinggiDunia/k.tinggiModel;
-    k.grup.scale.set(s*(1-0.13*duduk),s,s); // badan sedikit ramping saat duduk: lutut+kaki rapat ke tengah
+    k.grup.scale.set(s,s,s);
     k.grup.position.set(((w.left+w.lebar/2)/100-0.5)*9,(w.bawahAktual/100)*16-8,0);
     // hadap: jalan samping searah arah, beli membelakangi, selain itu hadap kamera
     let targetY=0;
     if(w.walking)targetY=w.arah>0?0:Math.PI; // klip jalan-samping sudah profil kanan
     else if(w.peran==='beli')targetY=Math.PI;
     let d=((targetY-k.putarY+Math.PI*3)%(Math.PI*2))-Math.PI;
-    k.putarY+=d*Math.min(1,dt*(duduk>0.5?10:6));
+    k.putarY+=d*Math.min(1,dt*6);
     k.grup.rotation.y=k.putarY;
     // napas + angguk bicara lembut di grup (bukan tempelan wajah)
-    k.grup.rotation.z=((w.talking?Math.sin(t*2.6+w.sprite)*0.012:0)+Math.sin(t*1.9+w.sprite)*0.004)*(1-0.85*duduk); // duduk tegak lurus menghadap kamera, tidak miring
-    k.grup.position.y+=Math.sin(t*1.9+w.sprite)*0.008*(1-0.85*duduk)-duduk*tinggiDunia*0.345; // pinggul turun ke dudukan kursi
+    k.grup.rotation.z=(w.talking?Math.sin(t*2.6+w.sprite)*0.012:0)+Math.sin(t*1.9+w.sprite)*0.004;
+    k.grup.position.y+=Math.sin(t*1.9+w.sprite)*0.008; // napas lembut, kaki tetap menapak
     wajah(k,w,t,level);
     // label nama menempel di atas kepala model 3D asli (tulang head diproyeksikan
     // ke persen panggung), bukan kotak sprite lama yang melayang jauh dari badan
