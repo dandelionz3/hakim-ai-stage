@@ -234,10 +234,12 @@ function loop(now){
     if(k.kepala&&w.label){
       k.kepala.updateWorldMatrix(true,false);
       k.kepala.getWorldPosition(k.posKepala);
-      const kiri=Math.max(7,Math.min(93,(k.posKepala.x/9+0.5)*100));
+      const persenX=(k.posKepala.x/9+0.5)*100;
+      const kiri=Math.max(7,Math.min(93,persenX));
       const bawah=Math.min(93,((k.posKepala.y+8)/16)*100+w.tinggi*skalaLane*0.17+0.7);
       w.label.style.left=kiri+'%';
       w.label.style.bottom=bawah+'%';
+      w.label.style.opacity=(persenX<3.5||persenX>96.5)?'0':'1'; // kepala di luar layar: label ikut hilang, tidak nempel di tepi
     }
   }
   renderer.render(scene,camera);
