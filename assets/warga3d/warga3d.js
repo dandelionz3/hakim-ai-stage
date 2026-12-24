@@ -15,7 +15,7 @@ canvas.id='gl3d';
 canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none';
 document.getElementById('kamera').appendChild(canvas);
 
-const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(1);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -30,7 +30,7 @@ const fill=new THREE.DirectionalLight(0xd6e6ff,0.55);fill.position.set(-4,2,7);s
 
 function ukuran(){
   const r=canvas.parentElement.getBoundingClientRect();
-  const w=Math.max(2,Math.round(r.width*0.65)),h=Math.max(2,Math.round(r.height*0.65)); // render setengah resolusi, CSS upscale: encoder SwiftShader ringan
+  const w=Math.max(2,Math.round(r.width)),h=Math.max(2,Math.round(r.height)); // resolusi penuh + antialias: bersih tajam tidak blur (perintah user 25 Des 01:43 WIB)
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false);
 }
 ukuran();addEventListener('resize',ukuran);
@@ -181,7 +181,7 @@ for(const w of window.__stage.WARGA){
       for(const m of (Array.isArray(mm.material)?mm.material:[mm.material])){
         m.side=THREE.DoubleSide;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;
       }
-    karakter[w.id]={w,model,grup,mixer,actions,tinggiModel,bagian:siapkanWajah(model),mulutMorph,
+    karakter[w.id]={w,model,grup,mixer,actions,tinggiModel,bagian:siapkanWajah(model),mulutMorph,tulang:Object.fromEntries(['pelvis','spine','thigh.L','thigh.R','shin.L','shin.R','foot.L','foot.R','upperarm.L','upperarm.R'].map(n=>[n,model.getObjectByName(n)||model.getObjectByName(n.replace('.',''))])),
       kepala:model.getObjectByName('head'),posKepala:new THREE.Vector3(),
       bobot:{idle:1,lambai:0,samping:0},putarY:0,faseJalan:Math.random()*3};
     // sprite/rig lama disembunyikan, label+bayangan+tas DOM tetap
@@ -212,6 +212,19 @@ function loop(now){
       }
     }
     k.mixer.update(dt);
+    // pose duduk di kursi (gaya Pos Ronda): paha maju, betis turun, badan turun ke dudukan;
+    // dudukFaktor 0..1 dari panggung, transisi berdiri<->duduk halus
+    const duduk=w.dudukFaktor||0;
+    if(duduk>0.001){
+      const T=k.tulang;
+      for(const sisi of ['L','R']){
+        if(T['thigh.'+sisi])T['thigh.'+sisi].rotation.x+=-1.45*duduk;
+        if(T['shin.'+sisi])T['shin.'+sisi].rotation.x+=1.35*duduk;
+        if(T['foot.'+sisi])T['foot.'+sisi].rotation.x+=0.12*duduk;
+        if(T['upperarm.'+sisi])T['upperarm.'+sisi].rotation.x+=-0.35*duduk;
+      }
+      if(T.spine)T.spine.rotation.x+=0.06*duduk;
+    }
     // posisi persen panggung -> dunia ortho, skala perspektif lane sama seperti rig lama
     const skalaLane=Math.max(0.70,Math.min(1.02,1.05-w.bawahAktual*0.012));
     const tinggiDunia=w.tinggi/100*16*skalaLane;
@@ -227,7 +240,7 @@ function loop(now){
     k.grup.rotation.y=k.putarY;
     // napas + angguk bicara lembut di grup (bukan tempelan wajah)
     k.grup.rotation.z=(w.talking?Math.sin(t*2.6+w.sprite)*0.012:0)+Math.sin(t*1.9+w.sprite)*0.004;
-    k.grup.position.y+=Math.sin(t*1.9+w.sprite)*0.008;
+    k.grup.position.y+=Math.sin(t*1.9+w.sprite)*0.008-duduk*tinggiDunia*0.30; // pinggul turun ke dudukan kursi
     wajah(k,w,t,level);
     // label nama menempel di atas kepala model 3D asli (tulang head diproyeksikan
     // ke persen panggung), bukan kotak sprite lama yang melayang jauh dari badan
