@@ -275,7 +275,7 @@ function pecahTeks(teks){
   if(potong<0)potong=teks.indexOf(' ',tengah);
   return[teks.slice(0,potong).trim(),teks.slice(potong).trim()];
 }
-let audioSekarang=null;
+let audioSekarang=null;window.__audioSuara=()=>audioSekarang;
 function ucap(siapa,teks,ep,penonton,audio){
   return new Promise(selesai=>{
     if(ep!==undefined&&ep!==epoch)return selesai(false);
@@ -578,15 +578,11 @@ stage.addEventListener('pointerdown',nyalakan);
 if(new URLSearchParams(location.search).has('test'))nyalakan();
 if(location.search.includes('tesrig'))setInterval(()=>{document.title='RIG:'+(window.__rigSiap||[]).join(',')+' FPS:'+window.__fps+' ZOOM:'+zoomKamera.toFixed(2)+' LOG:'+log.length+' PEMBELI:'+(pembeli?pembeli.id+'/'+pembeli.peran:'-');},500);
 </script>
+<script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/addons/"}}</script>
 <script type="module">
-// Rig skeletal 4 warga (resep T-pose Budi v3); sprite lama jadi placeholder sampai rig siap.
-import { buatRigWarga, gambarRig } from './assets/rig/rig-warga.js';
-window.__gambarRig=gambarRig;
-window.__rigSiap=[];
-for(const w of window.__stage.WARGA){
-  buatRigWarga(w.id).then(rig=>{w.rig=rig;w.canvasRig.style.opacity=1;w.img.style.opacity=0;window.__rigSiap.push(w.id);})
-    .catch(e=>{console.error('rig gagal',w.id,e);window.__rigSiap.push(w.id+':gagal');});
-}
+// Warga 3D (Blender poles ter-optimasi + Three.js) menggantikan rig sprite;
+// hakim tetap sprite di latar ilustrasi. Perintah user 24 Des 12:11 WIB.
+import './assets/warga3d/warga3d.js';
 </script>
 </body>
 </html>

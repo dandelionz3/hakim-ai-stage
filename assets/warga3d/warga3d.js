@@ -1,0 +1,238 @@
+// Warga 3D Warung Skincare: model Blender poles ter-optimasi, ditampilkan Three.js
+// di atas latar ilustrasi (hakim tetap sprite di latar). Perilaku mengikuti
+// state WARGA panggung: jalan satu badan, beli membelakangi, lambai, bicara
+// mulut sinkron level suara, ekspresi mikir/kaget/senang, kedip natural.
+import * as THREE from '../three/three.module.min.js';
+import { GLTFLoader } from '../three/addons/loaders/GLTFLoader.js';
+
+const FILE={merah:'budi-3d.glb',hijab:'sari-3d.glb',uban:'dodi-3d.glb',kuning:'rina-3d.glb'};
+const KLIP={kuning:{idle:[1,24],lambai:[25,72],samping:[73,176]}};
+const KLIP_UMUM={idle:[1,24],lambai:[1,60],samping:[61,132]};
+const clamp01=v=>Math.max(0,Math.min(1,v));
+
+const canvas=document.createElement('canvas');
+canvas.id='gl3d';
+canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none';
+document.getElementById('kamera').appendChild(canvas);
+
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(1);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
+const scene=new THREE.Scene();
+// kamera ortho memetakan persen panggung: x 0..100 -> -4.5..4.5, bawah 0..100 -> -8..8
+const camera=new THREE.OrthographicCamera(-4.5,4.5,8,-8,0.1,50);
+camera.position.set(0,0,20);camera.lookAt(0,0,0);
+scene.add(new THREE.HemisphereLight(0xfff2dd,0x5a4a6b,1.05));
+const sun=new THREE.DirectionalLight(0xffe9c4,1.9);sun.position.set(3,6,8);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xd6e6ff,0.55);fill.position.set(-4,2,7);scene.add(fill);
+
+function ukuran(){
+  const r=canvas.parentElement.getBoundingClientRect();
+  const w=Math.max(2,Math.round(r.width*0.65)),h=Math.max(2,Math.round(r.height*0.65)); // render setengah resolusi, CSS upscale: encoder SwiftShader ringan
+  if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false);
+}
+ukuran();addEventListener('resize',ukuran);
+
+// ---- level suara asli lewat analyser (cadangan sintetis kalau senyap) ----
+let actx=null,analyser=null,audioTerhubung=null,levelHalus=0;
+function levelSuara(talking,t){
+  let level=0;
+  const audio=window.__audioSuara?window.__audioSuara():null;
+  if(audio&&audio!==audioTerhubung&&!audio.paused){
+    try{
+      actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+      analyser=analyser||actx.createAnalyser();analyser.fftSize=512;
+      const src=actx.createMediaElementSource(audio);
+      src.connect(analyser);analyser.connect(actx.destination);
+      audioTerhubung=audio;
+    }catch(e){audioTerhubung=audio;}
+  }
+  if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});
+  if(analyser&&audio&&!audio.paused){
+    const data=new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(data);
+    let s=0;for(const v of data){const d=(v-128)/128;s+=d*d;}
+    level=clamp01(Math.sqrt(s/data.length)*4.2);
+  }
+  if(talking&&level<0.04) // cadangan: ayunan suku kata, tidak mangap permanen
+    level=clamp01(0.35+0.4*Math.sin(t*11)+0.25*Math.sin(t*23+1.7))*0.75;
+  levelHalus+=(level-levelHalus)*0.45;
+  return talking?levelHalus:levelHalus*0.6;
+}
+
+// ---- bagian wajah untuk ekspresi ----
+function siapkanWajah(model){
+  const bagian={};
+  const nama=['alis.L','alis.R','garis_kelopak.L','garis_kelopak.R','mata_putih.L','mata_putih.R',
+    'iris.L','iris.R','pupil.L','pupil.R','kilau.L','kilau.R','kilau2.L','kilau2.R',
+    'bibir_keliling','mulut_rongga','gigi','lidah','mulut_tutup','mulut_gigi_rongga','gigi_sedikit',
+    'bibir_gigi','mulut_o_rongga','lidah_o','bibir_o','blush.L','blush.R'];
+  for(const n of nama){
+    const o=model.getObjectByName(n)||model.getObjectByName(n.replace('.',''));
+    if(!o||!o.geometry)continue;
+    const pos=o.geometry.attributes.position,orig=Float32Array.from(pos.array);
+    let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+    for(let i=0;i<pos.count;i++){
+      minx=Math.min(minx,orig[i*3]);maxx=Math.max(maxx,orig[i*3]);
+      miny=Math.min(miny,orig[i*3+1]);maxy=Math.max(maxy,orig[i*3+1]);
+    }
+    bagian[n]={o,orig,cx:(minx+maxx)/2,cy:(miny+maxy)/2};
+  }
+  return bagian;
+}
+function ubah(bagian,n,sx,sy,dx,dy){
+  const b=bagian[n];if(!b)return;
+  const pos=b.o.geometry.attributes.position,a=pos.array,o=b.orig;
+  for(let i=0;i<pos.count;i++){
+    a[i*3]=b.cx+(o[i*3]-b.cx)*sx+dx;
+    a[i*3+1]=b.cy+(o[i*3+1]-b.cy)*sy+dy;
+  }
+  pos.needsUpdate=true;
+}
+const MULUT_RINA={tutup:['mulut_tutup'],gigi:['mulut_gigi_rongga','gigi_sedikit','bibir_gigi'],
+  o:['mulut_o_rongga','lidah_o','bibir_o'],buka:['mulut_rongga','gigi','lidah','bibir_keliling']};
+
+function wajah(k,w,t,level){
+  const eks=w.ekspresi||'netral';
+  const kaget=eks==='kaget'?1:0,mikir=eks==='mikir'?1:0,senang=eks==='senang'?1:0;
+  const lambai=t<w.lambaiSampai?1:0;
+  // kedip natural tiap karakter beda irama
+  const siklus=3.1+w.sprite*0.7,fu=((t+w.sprite*1.37)%siklus)/0.24;
+  const kedipAlami=fu<1?Math.sin(fu*Math.PI):0;
+  const kedip=Math.max(kedipAlami,0.9*lambai,0.85*senang);
+  const buka=clamp01(Math.max(level*(w.talking?1:0),0.8*kaget));
+  const bagian=k.bagian;
+  const syMata=Math.max(0.02,(1+0.25*kaget-0.1*mikir)*(1-0.96*kedip));
+  for(const s of ['L','R']){
+    ubah(bagian,'mata_putih.'+s,1,syMata,0,0);
+    ubah(bagian,'iris.'+s,1,syMata,0.004*mikir,0.004*kaget);
+    ubah(bagian,'pupil.'+s,1,syMata,0.004*mikir,0.004*kaget);
+    ubah(bagian,'kilau.'+s,1,syMata,0.004*mikir,0.004*kaget);
+    ubah(bagian,'kilau2.'+s,1,syMata,0.004*mikir,0.004*kaget);
+    ubah(bagian,'garis_kelopak.'+s,1,1.5,0,-0.03*kedip+0.008*kaget);
+    const angkat=0.4*buka+1.1*kaget+0.3*lambai-0.9*mikir+0.3*senang;
+    ubah(bagian,'alis.'+s,1,1,(s==='L'?1:-1)*0.005*mikir,0.0075*angkat);
+    ubah(bagian,'blush.'+s,1+0.08*Math.max(senang,lambai),1+0.12*Math.max(senang,lambai),0,0.006*Math.max(senang,lambai));
+  }
+  // mulut: tiga keluarga model
+  if(k.mulutMorph.length){ // Budi & Sari: morph bicara/senyum_gigi/kaget_O/tertawa
+    let wB=buka*(1-kaget),wS=clamp01(0.7*lambai+0.5*senang+0.3*(w.talking?1-buka:0))*(1-kaget),
+        wK=0.92*kaget,wT=0;
+    const j=wB+wS+wK;if(j>1){wB/=j;wS/=j;wK/=j;}
+    for(const mm of k.mulutMorph){
+      const d=mm.morphTargetDictionary,inf=mm.morphTargetInfluences;
+      for(const key in d)inf[d[key]]=0;
+      if('bicara'in d)inf[d.bicara]=wB;
+      if('senyum_gigi'in d)inf[d.senyum_gigi]=wS;
+      if('kaget_O'in d)inf[d.kaget_O]=wK;
+    }
+  }else if(w.id==='kuning'){ // Rina: varian sembunyi
+    let wB=buka*(1-kaget),wO=kaget,wG=Math.max(lambai,senang)*0.9*(1-buka)*(1-kaget);
+    let wT=Math.max(0,1-wB-wO-wG);const tot=wB+wO+wG+wT||1;
+    const bobot={tutup:wT/tot,gigi:wG/tot,o:wO/tot,buka:wB/tot};
+    for(const [varian,objs] of Object.entries(MULUT_RINA))
+      for(const n of objs){const b=bagian[n];
+        if(b&&b.o.morphTargetInfluences&&b.o.morphTargetInfluences.length)
+          b.o.morphTargetInfluences[0]=1-bobot[varian];}
+    const lebar=0.9+0.18*buka,tinggi=0.55+0.55*buka;
+    ubah(bagian,'mulut_rongga',lebar,tinggi,0,-0.004*buka);
+    ubah(bagian,'bibir_keliling',lebar,tinggi,0,-0.004*buka);
+    ubah(bagian,'mulut_tutup',1.15+0.1*Math.max(lambai,senang)-0.18*mikir,1.35,0,0.003*Math.max(lambai,senang));
+  }else{ // Pak Dodi: geometri bibir/rongga/gigi/lidah
+    const lebar=1+0.12*lambai+0.1*senang-0.55*kaget-0.08*mikir-0.05*buka;
+    const tinggi=0.58+1.8*buka+0.5*kaget;
+    ubah(bagian,'bibir_keliling',lebar,tinggi,0,-0.006*buka);
+    ubah(bagian,'mulut_rongga',lebar*(1-0.06*buka),tinggi,0,-0.006*buka);
+    const gigiT=clamp01(Math.max(buka*1.15,0.2*Math.max(lambai,senang))-0.85*kaget);
+    ubah(bagian,'gigi',0.25+0.75*gigiT,0.1+2.3*gigiT,0,0.012*buka);
+    const lidahT=clamp01((buka-0.35)*1.8)*(1-kaget);
+    ubah(bagian,'lidah',0.15+0.85*lidahT,0.05+2.6*lidahT,0,-0.013*buka);
+  }
+  return buka;
+}
+
+const karakter={};
+window.__warga3dSiap=[];
+const loader=new GLTFLoader();
+for(const w of window.__stage.WARGA){
+  loader.load('assets/warga3d/'+FILE[w.id],gltf=>{
+    const model=gltf.scene;
+    model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;
+      const keLambert=m=>new THREE.MeshLambertMaterial({color:m.color,map:m.map||null,vertexColors:!!m.vertexColors,transparent:m.transparent,opacity:m.opacity,side:m.side,alphaTest:m.alphaTest||0});
+      o.material=Array.isArray(o.material)?o.material.map(keLambert):keLambert(o.material);}});
+    const grup=new THREE.Group();grup.add(model);scene.add(grup);
+    const kotak=new THREE.Box3().setFromObject(model);
+    const tinggiModel=kotak.max.y-kotak.min.y;
+    model.position.y=-kotak.min.y;
+    const mixer=new THREE.AnimationMixer(model);
+    const rentang=KLIP[w.id]||KLIP_UMUM,actions={};
+    for(const clip of gltf.animations){
+      for(const [nama,[a,b]] of Object.entries(rentang)){
+        const sub=THREE.AnimationUtils.subclip(clip,nama+'_'+clip.name,a,b,24);
+        const act=mixer.clipAction(sub);act.setLoop(THREE.LoopRepeat,Infinity);act.play();
+        (actions[nama]=actions[nama]||[]).push(act);
+      }
+    }
+    const mulutMorph=[];
+    model.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&'bicara'in o.morphTargetDictionary)mulutMorph.push(o);});
+    for(const mm of mulutMorph)
+      for(const m of (Array.isArray(mm.material)?mm.material:[mm.material])){
+        m.side=THREE.DoubleSide;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;
+      }
+    karakter[w.id]={w,model,grup,mixer,actions,tinggiModel,bagian:siapkanWajah(model),mulutMorph,
+      bobot:{idle:1,lambai:0,samping:0},putarY:0,faseJalan:Math.random()*3};
+    // sprite/rig lama disembunyikan, label+bayangan+tas DOM tetap
+    w.img.style.opacity=0;w.canvasRig.style.opacity=0;
+    window.__warga3dSiap.push(w.id);
+  },undefined,e=>{console.error('warga3d gagal',w.id,e);window.__warga3dSiap.push(w.id+':gagal');});
+}
+
+let terakhir=performance.now(),frame=0,fpsAwal=performance.now();
+window.__fps3d=0;window.__draw3d=0;window.__tri3d=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.05,(now-terakhir)/1000);terakhir=now;
+  const t=now/1000;
+  ukuran();
+  const adaBicara=window.__stage.WARGA.some(w=>w.talking);
+  const level=levelSuara(adaBicara,t);
+  for(const k of Object.values(karakter)){
+    const w=k.w;
+    const mode=w.walking?'samping':now<w.lambaiSampai?'lambai':'idle';
+    for(const nama of ['idle','lambai','samping']){
+      const target=nama===mode?1:0;
+      k.bobot[nama]+=(target-k.bobot[nama])*Math.min(1,dt*7);
+      for(const act of k.actions[nama]||[]){
+        act.enabled=k.bobot[nama]>0.01;
+        act.setEffectiveWeight(Math.max(0.001,k.bobot[nama]));
+        act.setEffectiveTimeScale(nama==='samping'?Math.max(0.55,Math.min(1.5,w.kecepatan/8)):1);
+      }
+    }
+    k.mixer.update(dt);
+    // posisi persen panggung -> dunia ortho, skala perspektif lane sama seperti rig lama
+    const skalaLane=Math.max(0.70,Math.min(1.02,1.05-w.bawahAktual*0.012));
+    const tinggiDunia=w.tinggi/100*16*skalaLane;
+    const s=tinggiDunia/k.tinggiModel;
+    k.grup.scale.setScalar(s);
+    k.grup.position.set(((w.left+w.lebar/2)/100-0.5)*9,(w.bawahAktual/100)*16-8,0);
+    // hadap: jalan samping searah arah, beli membelakangi, selain itu hadap kamera
+    let targetY=0;
+    if(w.walking)targetY=w.arah>0?0:Math.PI; // klip jalan-samping sudah profil kanan
+    else if(w.peran==='beli')targetY=Math.PI;
+    let d=((targetY-k.putarY+Math.PI*3)%(Math.PI*2))-Math.PI;
+    k.putarY+=d*Math.min(1,dt*6);
+    k.grup.rotation.y=k.putarY;
+    // napas + angguk bicara lembut di grup (bukan tempelan wajah)
+    k.grup.rotation.z=(w.talking?Math.sin(t*2.6+w.sprite)*0.012:0)+Math.sin(t*1.9+w.sprite)*0.004;
+    k.grup.position.y+=Math.sin(t*1.9+w.sprite)*0.008;
+    wajah(k,w,t,level);
+  }
+  renderer.render(scene,camera);
+  window.__draw3d=renderer.info.render.calls;
+  window.__tri3d=renderer.info.render.triangles;
+  frame++;
+  if(now-fpsAwal>=2000){window.__fps3d=Math.round(frame*1000/(now-fpsAwal));frame=0;fpsAwal=now;}
+}
+requestAnimationFrame(loop);
