@@ -181,7 +181,7 @@ for(const w of window.__stage.WARGA){
       for(const m of (Array.isArray(mm.material)?mm.material:[mm.material])){
         m.side=THREE.DoubleSide;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;
       }
-    karakter[w.id]={w,model,grup,mixer,actions,tinggiModel,bagian:siapkanWajah(model),mulutMorph,tulang:Object.fromEntries(['pelvis','spine','thigh.L','thigh.R','shin.L','shin.R','foot.L','foot.R','upperarm.L','upperarm.R'].map(n=>[n,model.getObjectByName(n)||model.getObjectByName(n.replace('.',''))])),
+    karakter[w.id]={w,model,grup,mixer,actions,tinggiModel,bagian:siapkanWajah(model),mulutMorph,tulang:Object.fromEntries(['pelvis','spine','thigh.L','thigh.R','shin.L','shin.R','foot.L','foot.R','upperarm.L','upperarm.R','forearm.L','forearm.R'].map(n=>[n,model.getObjectByName(n)||model.getObjectByName(n.replace('.',''))])),
       kepala:model.getObjectByName('head'),posKepala:new THREE.Vector3(),
       bobot:{idle:1,lambai:0,samping:0},putarY:0,faseJalan:Math.random()*3};
     // sprite/rig lama disembunyikan, label+bayangan+tas DOM tetap
@@ -218,12 +218,15 @@ function loop(now){
     if(duduk>0.001){
       const T=k.tulang;
       for(const sisi of ['L','R']){
-        if(T['thigh.'+sisi])T['thigh.'+sisi].rotation.x+=-1.45*duduk;
-        if(T['shin.'+sisi])T['shin.'+sisi].rotation.x+=1.35*duduk;
-        if(T['foot.'+sisi])T['foot.'+sisi].rotation.x+=0.12*duduk;
-        if(T['upperarm.'+sisi])T['upperarm.'+sisi].rotation.x+=-0.35*duduk;
+        // manusia asli duduk: paha horizontal sejajar dudukan, lutut ~90 derajat,
+        // betis vertikal, telapak rata menapak tanah, siku menekuk tangan di pangkuan
+        if(T['thigh.'+sisi])T['thigh.'+sisi].rotation.x+=-1.52*duduk;
+        if(T['shin.'+sisi])T['shin.'+sisi].rotation.x+=1.48*duduk;
+        if(T['foot.'+sisi])T['foot.'+sisi].rotation.x+=0.04*duduk;
+        if(T['upperarm.'+sisi]){T['upperarm.'+sisi].rotation.x+=-0.16*duduk;T['upperarm.'+sisi].rotation.z+=(sisi==='L'?-1.05:1.05)*duduk;}
+        if(T['forearm.'+sisi])T['forearm.'+sisi].rotation.x+=-0.92*duduk;
       }
-      if(T.spine)T.spine.rotation.x+=0.06*duduk;
+      if(T.spine)T.spine.rotation.x+=0.03*duduk; // punggung tegak bersandar wajar
     }
     // posisi persen panggung -> dunia ortho, skala perspektif lane sama seperti rig lama
     const skalaLane=Math.max(0.70,Math.min(1.02,1.05-w.bawahAktual*0.012));
@@ -240,7 +243,7 @@ function loop(now){
     k.grup.rotation.y=k.putarY;
     // napas + angguk bicara lembut di grup (bukan tempelan wajah)
     k.grup.rotation.z=(w.talking?Math.sin(t*2.6+w.sprite)*0.012:0)+Math.sin(t*1.9+w.sprite)*0.004;
-    k.grup.position.y+=Math.sin(t*1.9+w.sprite)*0.008-duduk*tinggiDunia*0.30; // pinggul turun ke dudukan kursi
+    k.grup.position.y+=Math.sin(t*1.9+w.sprite)*0.008-duduk*tinggiDunia*0.345; // pinggul turun ke dudukan kursi
     wajah(k,w,t,level);
     // label nama menempel di atas kepala model 3D asli (tulang head diproyeksikan
     // ke persen panggung), bukan kotak sprite lama yang melayang jauh dari badan
