@@ -570,11 +570,13 @@ async function poll(){
 poll();jadwalSepi();
 
 function nyalakan(){
-  if(aktif)return;aktif=true;
+  if(aktif){if(musik.paused){if(musik.src)musik.play().catch(()=>{});else mainMusik();}return;}
+  aktif=true;
   if('speechSynthesis' in window)speechSynthesis.getVoices();
   mainMusik();
 }
 stage.addEventListener('pointerdown',nyalakan);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&aktif&&musik.paused&&musik.src)musik.play().catch(()=>{});});
 if(new URLSearchParams(location.search).has('test'))nyalakan();
 if(location.search.includes('tesrig'))setInterval(()=>{document.title='RIG:'+(window.__rigSiap||[]).join(',')+' FPS:'+window.__fps+' ZOOM:'+zoomKamera.toFixed(2)+' LOG:'+log.length+' PEMBELI:'+(pembeli?pembeli.id+'/'+pembeli.peran:'-');},500);
 </script>
