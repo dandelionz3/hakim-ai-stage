@@ -220,19 +220,22 @@ function loop(now){
       for(const sisi of ['L','R']){
         // manusia asli duduk: paha horizontal sejajar dudukan, lutut ~90 derajat,
         // betis vertikal, telapak rata menapak tanah, siku menekuk tangan di pangkuan
-        if(T['thigh.'+sisi])T['thigh.'+sisi].rotation.x+=-1.52*duduk;
-        if(T['shin.'+sisi])T['shin.'+sisi].rotation.x+=1.48*duduk;
+        // paha rapat ke tengah (lutut tidak mengangkang), betis vertikal sejajar
+        if(T['thigh.'+sisi]){T['thigh.'+sisi].rotation.x+=-1.52*duduk;}
+        if(T['shin.'+sisi]){T['shin.'+sisi].rotation.x+=1.48*duduk;}
         if(T['foot.'+sisi])T['foot.'+sisi].rotation.x+=0.04*duduk;
-        if(T['upperarm.'+sisi]){T['upperarm.'+sisi].rotation.x+=-0.16*duduk;T['upperarm.'+sisi].rotation.z+=(sisi==='L'?-1.05:1.05)*duduk;}
-        if(T['forearm.'+sisi])T['forearm.'+sisi].rotation.x+=-0.92*duduk;
+        // lengan turun rileks di sisi badan, siku menekuk, tangan bertumpu di pangkuan/paha
+        if(T['upperarm.'+sisi]){T['upperarm.'+sisi].rotation.x+=-0.15*duduk;}
+        if(T['forearm.'+sisi])T['forearm.'+sisi].rotation.x+=(sisi==='L'?-1.15:1.15)*duduk; // tulang cermin: tanda berlawanan biar dua-duanya menekuk ke pangkuan
       }
+      if((w.id==='hijab'||w.id==='kuning'||w.id==='merah')&&T['thigh.R']){T['thigh.R'].rotation.x+=3.04*duduk;if(T['shin.R'])T['shin.R'].rotation.x+=-2.96*duduk;} // tulang paha kanan Budi/Sari/Rina cermin: tanda dibalik biar paha maju rapat, tidak mengangkang ke samping
       if(T.spine)T.spine.rotation.x+=0.03*duduk; // punggung tegak bersandar wajar
     }
     // posisi persen panggung -> dunia ortho, skala perspektif lane sama seperti rig lama
     const skalaLane=Math.max(0.70,Math.min(1.02,1.05-w.bawahAktual*0.012));
     const tinggiDunia=w.tinggi/100*16*skalaLane;
     const s=tinggiDunia/k.tinggiModel;
-    k.grup.scale.setScalar(s);
+    k.grup.scale.set(s*(1-0.13*duduk),s,s); // badan sedikit ramping saat duduk: lutut+kaki rapat ke tengah
     k.grup.position.set(((w.left+w.lebar/2)/100-0.5)*9,(w.bawahAktual/100)*16-8,0);
     // hadap: jalan samping searah arah, beli membelakangi, selain itu hadap kamera
     let targetY=0;
