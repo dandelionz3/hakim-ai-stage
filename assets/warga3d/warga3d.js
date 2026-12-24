@@ -182,6 +182,7 @@ for(const w of window.__stage.WARGA){
         m.side=THREE.DoubleSide;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;
       }
     karakter[w.id]={w,model,grup,mixer,actions,tinggiModel,bagian:siapkanWajah(model),mulutMorph,
+      kepala:model.getObjectByName('head'),posKepala:new THREE.Vector3(),
       bobot:{idle:1,lambai:0,samping:0},putarY:0,faseJalan:Math.random()*3};
     // sprite/rig lama disembunyikan, label+bayangan+tas DOM tetap
     w.img.style.opacity=0;w.canvasRig.style.opacity=0;
@@ -228,6 +229,16 @@ function loop(now){
     k.grup.rotation.z=(w.talking?Math.sin(t*2.6+w.sprite)*0.012:0)+Math.sin(t*1.9+w.sprite)*0.004;
     k.grup.position.y+=Math.sin(t*1.9+w.sprite)*0.008;
     wajah(k,w,t,level);
+    // label nama menempel di atas kepala model 3D asli (tulang head diproyeksikan
+    // ke persen panggung), bukan kotak sprite lama yang melayang jauh dari badan
+    if(k.kepala&&w.label){
+      k.kepala.updateWorldMatrix(true,false);
+      k.kepala.getWorldPosition(k.posKepala);
+      const kiri=Math.max(7,Math.min(93,(k.posKepala.x/9+0.5)*100));
+      const bawah=Math.min(93,((k.posKepala.y+8)/16)*100+w.tinggi*skalaLane*0.17+0.7);
+      w.label.style.left=kiri+'%';
+      w.label.style.bottom=bawah+'%';
+    }
   }
   renderer.render(scene,camera);
   window.__draw3d=renderer.info.render.calls;

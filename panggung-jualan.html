@@ -28,7 +28,7 @@ html,body{height:100%;background:#0a0f2e;overflow:hidden;cursor:none!important}
 .tas.bawa{opacity:1;animation:ayunTas 1.1s ease-in-out infinite alternate}
 @keyframes ayunTas{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 /* tangan hakim menyatu di ilustrasi latar: lengan terangkat pegang serum, tanpa overlay melayang (perintah user 24 Des 11:59 WIB); hook di posisi coretan user atas tengah, ujung kiri banner di coretan, daun utuh (12:06 WIB) */
-.label-nama{position:absolute;transform:translateX(-50%);background:rgba(10,15,46,.72);color:#fff;font-size:2.1cqw;font-weight:700;padding:.25cqw 1.4cqw;border-radius:999px;pointer-events:none;z-index:9;white-space:nowrap;transition:background .15s,box-shadow .15s}
+.label-nama{position:absolute;transform:translateX(-50%);background:rgba(10,15,46,.84);color:#fff;font-size:2.15cqw;font-weight:700;padding:.3cqw 1.5cqw;border:1px solid rgba(255,255,255,.35);border-radius:999px;pointer-events:none;z-index:9;white-space:nowrap;transition:background .15s,box-shadow .15s;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .label-nama.bicara{background:#ffb020;color:#3a2400;box-shadow:0 0 14px 3px rgba(255,196,64,.85)}
 #balloon .nama{display:block;font-size:1.9cqw;font-weight:800;letter-spacing:.04em;color:#8a5a00;margin-bottom:.2cqw}
 </style>
@@ -93,7 +93,7 @@ for(const w of WARGA){
   kamera.appendChild(lab);w.label=lab;
 }
 const labelHakim=document.createElement('div');labelHakim.className='label-nama';labelHakim.textContent='Hakim';
-labelHakim.style.cssText='left:41%;top:43.0%;transform:translate(-50%,-100%)';kamera.appendChild(labelHakim);
+labelHakim.style.cssText='left:41%;top:41.6%;transform:translate(-50%,-100%)';kamera.appendChild(labelHakim);
 /* ===== siklus pembeli: satu warga mendekat ke etalase, beli, pergi bawa tas, gantian ===== */
 const TITIK_BELI={x:26,bawah:25.5}; // rapat di depan meja etalase, sejajar tepat menghadap hakim (pusat badan ~40%), wajah hakim tidak tertutup
 let pembeliIdx=0,pembeli=null;
@@ -127,7 +127,7 @@ function gambarWarga(t){
   // Shot kamera transaksi: normal/lebar saat warga jalan dan pembeli mendekat,
   // push-in halus begitu transaksi beli dimulai, tahan selama ngobrol dengan hakim,
   // lalu pull-out halus ke live normal begitu transaksi selesai.
-  const targetZoom=(transaksiBeliAktif&&WARGA.some(w=>w.peran==='beli'))?1.38:1;
+  const targetZoom=1; // zoom kamera transaksi dimatikan total, kamera tetap lebar (perintah user 24 Des 12:30 WIB)
   zoomKamera+=(targetZoom-zoomKamera)*Math.min(1,dt*1.7);
   if(Math.abs(targetZoom-zoomKamera)<.002)zoomKamera=targetZoom;
   kamera.style.transform=`scale(${zoomKamera})`;
