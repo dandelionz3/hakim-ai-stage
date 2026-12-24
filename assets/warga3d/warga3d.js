@@ -35,6 +35,7 @@ document.getElementById('kamera').appendChild(canvas);
 
 const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(1);
+renderer.setClearColor(0x000000,0); // canvas dibersihkan penuh tiap frame, tanpa jejak bayangan
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.08;
@@ -48,10 +49,11 @@ const fill=new THREE.DirectionalLight(0xd6e6ff,0.55);fill.position.set(-4,2,7);s
 
 function ukuran(){
   const r=canvas.parentElement.getBoundingClientRect();
-  const w=Math.max(2,Math.round(r.width)),h=Math.max(2,Math.round(r.height)); // resolusi penuh + antialias: bersih tajam tidak blur (perintah user 25 Des 01:43 WIB)
+  const w=Math.max(2,Math.round(r.width*0.85)),h=Math.max(2,Math.round(r.height*0.85)); // 0,85x + antialias: tetap tajam, render ringan anti-jitter/bayangan di encoder
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false);
 }
 ukuran();addEventListener('resize',ukuran);
+if(window.ResizeObserver)new ResizeObserver(ukuran).observe(canvas.parentElement);
 
 // ---- level suara asli lewat analyser (cadangan sintetis kalau senyap) ----
 let actx=null,analyser=null,audioTerhubung=null,levelHalus=0;
@@ -114,6 +116,10 @@ const MULUT_RINA={tutup:['mulut_tutup'],gigi:['mulut_gigi_rongga','gigi_sedikit'
 
 function wajah(k,w,t,level){
   const eks=w.ekspresi||'netral';
+  const siklusCek=3.1+w.sprite*0.7,fuCek=((t+w.sprite*1.37)%siklusCek)/0.24;
+  const tenang=!w.talking&&eks==='netral'&&t>=w.lambaiSampai&&fuCek>=1;
+  if(tenang&&k.wajahTenang)return 0; // wajah diam: geometri tidak ditulis ulang tiap frame
+  k.wajahTenang=tenang;
   const kaget=eks==='kaget'?1:0,mikir=eks==='mikir'?1:0,senang=eks==='senang'?1:0;
   const lambai=t<w.lambaiSampai?1:0;
   // kedip natural tiap karakter beda irama
@@ -178,7 +184,7 @@ for(const w of window.__stage.WARGA){
   loader.load('assets/warga3d/'+FILE[w.id],gltf=>{
     const model=gltf.scene;
     model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;
-      const keLambert=m=>new THREE.MeshLambertMaterial({color:m.color,map:m.map||null,vertexColors:!!m.vertexColors,transparent:m.transparent,opacity:m.opacity,side:m.side,alphaTest:m.alphaTest||0});
+      const keLambert=m=>new THREE.MeshLambertMaterial({color:m.color,map:m.map||null,vertexColors:!!m.vertexColors,transparent:m.opacity<0.99?m.transparent:false,opacity:m.opacity,side:m.side,alphaTest:m.alphaTest||0});
       o.material=Array.isArray(o.material)?o.material.map(keLambert):keLambert(o.material);}});
     const hem=HEM[w.id];
     if(hem)for(const nama of hem.mesh){
@@ -223,7 +229,7 @@ for(const w of window.__stage.WARGA){
       kepala:model.getObjectByName('head'),posKepala:new THREE.Vector3(),
       bobot:{idle:1,lambai:0,samping:0},putarY:0,faseJalan:Math.random()*3};
     // sprite/rig lama disembunyikan, label+bayangan+tas DOM tetap
-    w.img.style.opacity=0;w.canvasRig.style.opacity=0;
+    w.img.style.display='none';w.canvasRig.style.display='none'; // sprite lama dihapus total, bukan ditumpuk di bawah 3D
     window.__warga3dSiap.push(w.id);
   },undefined,e=>{console.error('warga3d gagal',w.id,e);window.__warga3dSiap.push(w.id+':gagal');});
 }
@@ -234,7 +240,6 @@ function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(0.05,(now-terakhir)/1000);terakhir=now;
   const t=now/1000;
-  ukuran();
   const adaBicara=window.__stage.WARGA.some(w=>w.talking);
   const level=levelSuara(adaBicara,t);
   for(const k of Object.values(karakter)){
@@ -286,7 +291,7 @@ function loop(now){
     k.grup.rotation.y=k.putarY;
     // napas + angguk bicara lembut di grup (bukan tempelan wajah)
     k.grup.rotation.z=((w.talking?Math.sin(t*2.6+w.sprite)*0.012:0)+Math.sin(t*1.9+w.sprite)*0.004)*(1-0.85*duduk); // duduk tegak lurus menghadap kamera, tidak miring
-    k.grup.position.y+=Math.sin(t*1.9+w.sprite)*0.008-duduk*tinggiDunia*0.345; // pinggul turun ke dudukan kursi
+    k.grup.position.y+=Math.sin(t*1.9+w.sprite)*0.008*(1-0.85*duduk)-duduk*tinggiDunia*0.345; // pinggul turun ke dudukan kursi
     wajah(k,w,t,level);
     // label nama menempel di atas kepala model 3D asli (tulang head diproyeksikan
     // ke persen panggung), bukan kotak sprite lama yang melayang jauh dari badan
@@ -294,11 +299,17 @@ function loop(now){
       k.kepala.updateWorldMatrix(true,false);
       k.kepala.getWorldPosition(k.posKepala);
       const persenX=(k.posKepala.x/9+0.5)*100;
-      const kiri=Math.max(7,Math.min(93,persenX));
-      const bawah=Math.min(93,((k.posKepala.y+8)/16)*100+w.tinggi*skalaLane*0.17+0.7);
-      w.label.style.left=kiri+'%';
-      w.label.style.bottom=bawah+'%';
-      w.label.style.opacity=(persenX<3.5||persenX>96.5)?'0':'1'; // kepala di luar layar: label ikut hilang, tidak nempel di tepi
+      const kiriT=Math.max(10,Math.min(90,persenX));
+      const bawahT=Math.min(93,((k.posKepala.y+8)/16)*100+w.tinggi*skalaLane*0.10+0.7);
+      // label dihaluskan + dibulatkan: mengikuti kepala tanpa jitter subpiksel
+      if(k.labelX===undefined){k.labelX=kiriT;k.labelY=bawahT;}
+      k.labelX+=(kiriT-k.labelX)*Math.min(1,dt*10);
+      k.labelY+=(bawahT-k.labelY)*Math.min(1,dt*10);
+      const kiri=Math.round(k.labelX*20)/20,bawah=Math.round(k.labelY*20)/20;
+      if(k.labelTulisX!==kiri){k.labelTulisX=kiri;w.label.style.left=kiri+'%';}
+      if(k.labelTulisY!==bawah){k.labelTulisY=bawah;w.label.style.bottom=bawah+'%';}
+      const op=(persenX<3.5||persenX>96.5)?'0':'1';
+      if(k.labelOp!==op){k.labelOp=op;w.label.style.opacity=op;}
     }
   }
   renderer.render(scene,camera);
