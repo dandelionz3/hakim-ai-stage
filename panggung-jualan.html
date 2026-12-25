@@ -83,10 +83,10 @@ const stage=document.getElementById('stage'),balloon=document.getElementById('ba
 let zoomKamera=1; // 1 = live normal/lebar, 1.38 = shot dekat pembeli+hakim+etalase
 let transaksiBeliAktif=false; // zoom hanya selama transaksi beli berjalan, bukan sekadar pembeli berdiri di etalase
 const WARGA=[
- {id:'merah', nama:'Budi', pitch:1.05, rate:1.06, mulai:4,  cepat:3.1, bawah:11.5, tinggi:19.5,   lebar:24.4},
- {id:'hijab', nama:'Sari', pitch:1.25, rate:.98,  mulai:32, cepat:2.8,   bawah:6.5,  tinggi:20,   lebar:25.2},
- {id:'uban',  nama:'Pak Dodi', pitch:.78,  rate:.88,  mulai:58, cepat:2.3,   bawah:14.5, tinggi:18.5, lebar:23.6},
- {id:'kuning',nama:'Rina', pitch:1.15, rate:1.02, mulai:76, cepat:3.4, bawah:2.5,    tinggi:19, lebar:24.1},
+ {id:'merah', nama:'Budi', pitch:1.05, rate:1.06, mulai:4,  cepat:3.1, bawah:11.2, tinggi:19.5,   lebar:24.4},
+ {id:'hijab', nama:'Sari', pitch:1.25, rate:.98,  mulai:32, cepat:2.8,   bawah:6.9,  tinggi:20,   lebar:25.2},
+ {id:'uban',  nama:'Pak Dodi', pitch:.78,  rate:.88,  mulai:58, cepat:2.3,   bawah:15.5, tinggi:18.5, lebar:23.6},
+ {id:'kuning',nama:'Rina', pitch:1.15, rate:1.02, mulai:76, cepat:3.4, bawah:2.6,    tinggi:19, lebar:24.1},
 ];
 // empat warga berdiri jalan-jalan pelan seperti pembeli di depan warung (perintah user 25 Des 06:26 WIB), tidak duduk, tanpa kursi
 WARGA.forEach((w,i)=>{w.sprite=i;w.left=w.mulai;w.right=100-w.mulai-w.lebar;w.phase='front';w.transitionMs=0;w.walking=true;w.frame=i%4;w.talking=false;w.berhenti=false;w.arah=i%2?-1:1;w.bawahAktual=w.bawah;w.hindar=0;w.kecepatan=0;w.peran='jalan';w.targetX=null;w.targetBawah=null;w.bawaTas=false;w.menunjuk=false;w.senangSampai=0;w.sampaiResolve=null;});
@@ -158,26 +158,33 @@ function gambarWarga(t){
   if(!gambarWarga._awal)gambarWarga._awal=t;
   if(t-gambarWarga._awal>=2000){window.__fps=Math.round(gambarWarga._n*1000/(t-gambarWarga._awal));gambarWarga._n=0;gambarWarga._awal=t;}
   for(const w of WARGA){
-    // hindari tabrakan: jarak minimum antar karakter, yang berpapasan geser lane
+    // anti-tabrakan (perintah user 25 Des 06:59 WIB): jalur tetap terpisah per
+    // warga, yang berpapasan geser lane menjauh + melambat/berhenti halus
+    // mengalah, pembeli diprioritaskan tapi tidak menembus badan warga lain
     let faktor=1,geser=0;
     for(const lain of WARGA){
       if(lain===w)continue;
       const dx=(lain.left+lain.lebar/2)-(w.left+w.lebar/2);
       const bedaLane=Math.abs(lain.bawahAktual-w.bawahAktual);
-      if(Math.abs(dx)<21&&bedaLane<5.5&&Math.sign(dx)===w.arah){
-        geser=(w.bawahAktual<=lain.bawahAktual?-4.4:4.4);
-        if(Math.abs(dx)<15.5&&bedaLane<4.2)faktor=0;
-        else if(Math.abs(dx)<18.5)faktor=Math.min(faktor,.25);
-      }
-      // warga jalan santai mengalah: pembeli yang datang/pergi diberi jalan
-      if(w.peran==='jalan'&&lain.peran==='datang'&&Math.abs(dx)<24){
-        geser=-5;if(Math.abs(dx)<19)faktor=Math.min(faktor,.2);
+      const diDepan=Math.sign(dx)===w.arah||Math.abs(dx)<15;
+      if(Math.abs(dx)<24&&bedaLane<6.5&&diDepan){
+        // geser lane menjauh dari warga lain sampai beda lane aman
+        const arahGeser=w.bawahAktual<=lain.bawahAktual?-1:1;
+        geser=arahGeser*Math.min(5,6.5-bedaLane+1.5);
+        // melambat halus makin dekat, berhenti sebelum jarak aman keras
+        const rem=Math.max(0,Math.min(1,(Math.abs(dx)-15)/8));
+        // yang mengalah lebih banyak: warga jalan lawan pembeli, atau sprite
+        // belakangan saat berpapasan sesama warga jalan
+        const mengalah=(w.peran==='jalan'&&lain.peran!=='jalan')||(w.peran==='jalan'&&lain.peran==='jalan'&&w.sprite>lain.sprite);
+        faktor=Math.min(faktor,mengalah?rem*rem:Math.max(rem,.35*rem+.15));
+        if(w.peran==='jalan'&&lain.peran==='datang'&&Math.abs(dx)<19)faktor=Math.min(faktor,.15);
       }
     }
-    if(w.peran==='datang')faktor=Math.max(faktor,.6); // pembeli tidak macet di jalan
     w.hindar+=(geser-w.hindar)*Math.min(1,dt*2.5);
-    // pembeli di lane belakang dekat etalase; warga lain jalan santai di lane depan
-    const laneDasar=w.targetBawah??w.bawah;
+    // pembeli di lane belakang dekat etalase; warga jalan di jalurnya sendiri
+    // plus geseran menghindar, kaki tetap di depan meja kursi (bawah 21,5)
+    // dan di depan etalase, jadi tidak menabrak meja/kursi/etalase
+    const laneDasar=w.targetBawah??Math.max(.8,Math.min(18.5,w.bawah+w.hindar));
     w.bawahAktual+=((Math.max(.8,Math.min(27,laneDasar)))-w.bawahAktual)*Math.min(1,dt*2.5);
     // balik arah: melambat, berhenti sebentar, flip, jalan lagi (tidak patah)
     const min=1,max=100-w.lebar/2-3;
@@ -190,7 +197,7 @@ function gambarWarga(t){
         target=0;
       }else{
         w.arah=dx>=0?1:-1;
-        target=w.cepat*1.25*Math.min(1,Math.abs(dx)/7+.35); // mendekat etalase tetap pelan
+        target=w.cepat*1.25*Math.min(1,Math.abs(dx)/7+.35)*faktor; // mendekat etalase tetap pelan, berhenti mengalah kalau ada warga di jalur
       }
     }else if(w.peran==='beli'){
       w.arah=-1;w.kecepatan=0;target=0; // yang bicara berhenti di etalase menghadap Hakim, tidak bergeser
@@ -239,6 +246,34 @@ function gambarWarga(t){
     // posisi label HANYA ditulis warga3d (proyeksi kepala): satu penulis, tidak jitter dobel
     w.label.classList.toggle('bicara',!!w.talking);
   }
+  // jarak aman keras: sesudah semua bergerak, pasangan yang terlalu dekat
+  // (pusat badan <14,5% dan beda lane <5,8) didorong pisah halus, tidak
+  // pernah saling menembus; pembeli di etalase tidak digeser
+  for(let putaran=0;putaran<3;putaran++)for(let i=0;i<WARGA.length;i++)for(let j=i+1;j<WARGA.length;j++){
+    const a=WARGA[i],b=WARGA[j];
+    const dx=(b.left+b.lebar/2)-(a.left+a.lebar/2);
+    if(Math.abs(dx)>=14.5||Math.abs(a.bawahAktual-b.bawahAktual)>=5.8)continue;
+    const kurang=(14.5-Math.abs(dx))*(dx>=0?1:-1);
+    const aTetap=a.peran==='beli',bTetap=b.peran==='beli';
+    if(aTetap&&bTetap)continue;
+    if(!aTetap)a.left-=kurang*(bTetap?1:.5);
+    if(!bTetap)b.left+=kurang*(aTetap?1:.5);
+    for(const w of [a,b]){
+      w.left=Math.max(1,Math.min(100-w.lebar/2-3,w.left));
+      w.right=100-w.left-w.lebar;
+      const _l=Math.round(w.left*20)/20;
+      if(w._l!==_l){w._l=_l;w.el.style.left=_l+'%';}
+    }
+  }
+  // catatan jarak minimum antarwarga untuk uji (pusat badan, % lebar panggung)
+  let jarakMin=999;
+  for(let i=0;i<WARGA.length;i++)for(let j=i+1;j<WARGA.length;j++){
+    const a=WARGA[i],b=WARGA[j];
+    if(Math.abs(a.bawahAktual-b.bawahAktual)<5.8)
+      jarakMin=Math.min(jarakMin,Math.abs((b.left+b.lebar/2)-(a.left+a.lebar/2)));
+  }
+  window.__jarakMin=jarakMin;
+  if(window.__jarakMinTerkecil===undefined||jarakMin<window.__jarakMinTerkecil)window.__jarakMinTerkecil=jarakMin;
   labelHakim.classList.toggle('bicara',hakimBicara);
   requestAnimationFrame(gambarWarga);
 }
