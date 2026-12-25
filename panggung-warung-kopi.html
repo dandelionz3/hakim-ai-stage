@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8"><meta name="google" content="notranslate">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warung Kopi Tengah Malam — Hakim AI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;cursor:none!important}
+html,body{height:100%;background:#0a0f2e;overflow:hidden}
+#wrap{height:100%;display:flex;align-items:center;justify-content:center;background:#0a0f2e}
+#stage{position:relative;height:min(100vh,177.78vw);aspect-ratio:9/16;overflow:hidden;background:#0a0f2e;container-type:size;user-select:none}
+#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#hakim{position:absolute;left:50%;top:62%;width:30%;transform:translate(-50%,-100%);z-index:5;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+#papan{position:absolute;left:12.5%;top:24.3%;width:75%;height:7.9%;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1.2cqw 3cqw;pointer-events:none;opacity:0;transition:opacity .25s}
+#papan.on{opacity:1}
+#papan .nama{color:#ffd98a;font-size:2.6cqw;font-weight:700;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.6);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#papan .isi{color:#fff3d6;font-size:3.4cqw;font-weight:600;line-height:1.22;text-shadow:0 1px 2px rgba(0,0,0,.65);max-width:100%;overflow-wrap:break-word;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.warga{position:absolute;width:19%;z-index:6;pointer-events:none;will-change:left,top,transform}
+.warga img{width:100%;display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+.label{position:absolute;left:50%;top:-4.5cqw;transform:translateX(-50%);background:rgba(10,15,46,.72);color:#ffe9b8;font-size:2.2cqw;font-weight:700;padding:.4cqw 1.4cqw;border-radius:99px;white-space:nowrap}
+.chip{position:absolute;left:50%;top:-13cqw;transform:translateX(-50%);display:none;align-items:center;gap:1cqw;background:rgba(255,248,230,.95);color:#33200a;font-size:2.4cqw;font-weight:700;padding:.7cqw 1.8cqw .7cqw .7cqw;border-radius:99px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.45);max-width:44cqw}
+.chip.on{display:flex}
+.chip img{width:5.2cqw;height:5.2cqw;border-radius:50%;object-fit:cover;background:#c98a3d}
+.chip span{overflow:hidden;text-overflow:ellipsis}
+#ketuk{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(5,8,30,.35);color:#fff;font-size:5cqw;font-weight:800;letter-spacing:.1em;text-shadow:0 2px 10px #000}
+#ketuk.off{display:none}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+<img id="bg" src="assets/kopi/latar-warung-kopi.webp" alt="">
+<img id="hakim" src="assets/kopi/hakim.png" alt="">
+<div id="papan"><div class="nama"></div><div class="isi"></div></div>
+<div id="ketuk">KETUK UNTUK SUARA</div>
+</div></div>
+<script>
+const stage=document.getElementById('stage'),papan=document.getElementById('papan'),pNama=papan.querySelector('.nama'),pIsi=papan.querySelector('.isi'),hakimEl=document.getElementById('hakim');
+const WARGA=[
+ {id:'rian',nama:'Bang Rian',img:'assets/kopi/rian.png',pitch:.95,rate:1.02,x:3,y:67},
+ {id:'lastri',nama:'Bu Lastri',img:'assets/kopi/lastri.png',pitch:1.25,rate:.98,x:26,y:69},
+ {id:'fajar',nama:'Fajar',img:'assets/kopi/fajar.png',pitch:1.1,rate:1.05,x:49,y:67},
+ {id:'karso',nama:'Mbah Karso',img:'assets/kopi/karso.png',pitch:.72,rate:.88,x:73,y:69}];
+WARGA.forEach(w=>{
+ const d=document.createElement('div');d.className='warga';d.id='w-'+w.id;
+ d.innerHTML='<div class="chip"><img alt=""><span></span></div><div class="label">'+w.nama+'</div><img src="'+w.img+'" alt="">';
+ stage.appendChild(d);w.el=d;w.chip=d.querySelector('.chip');w.tx=w.x;w.ty=w.y;w.fase=Math.random()*9;w.diamSampai=0;w.bicara=false;
+});
+let aktif=false,antre=[],bicara=null,terakhirPenonton=0,giliranBaca=0,disapa=new Set(),terlihat=new Set(),audioSekarang=null,genBicara=0;
+const diag={event:0,bicara:'-',musik:'pause',suara:false,log:[]};
+window.__diag=diag;
+function tampil(nama,teks){
+ pNama.textContent=nama;pIsi.textContent=teks;papan.classList.add('on');
+ let fs=3.4;pIsi.style.fontSize=fs+'cqw';
+ while((pIsi.scrollHeight>papan.clientHeight*.66||pIsi.scrollWidth>papan.clientWidth*.94)&&fs>1.7){fs-=.15;pIsi.style.fontSize=fs+'cqw';}
+}
+function sembunyi(){papan.classList.remove('on');WARGA.forEach(w=>w.chip.classList.remove('on'));}
+function suaraSynth(teks,pitch,rate,selesai){
+ if(!('speechSynthesis' in window)){setTimeout(selesai,Math.min(6000,900+teks.length*55));return;}
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(teks);u.lang='id-ID';u.pitch=pitch;u.rate=rate;u.volume=1;
+ const v=speechSynthesis.getVoices().find(v=>/^id/i.test(v.lang))||speechSynthesis.getVoices()[0];
+ if(v)u.voice=v;
+ let done=false;const fin=()=>{if(!done){done=true;selesai();}};
+ u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+ setTimeout(fin,Math.min(12000,2500+teks.length*110));
+}
+function putarMp3(file,teks,pitch,rate,selesai){
+ const a=new Audio(file);audioSekarang=a;let done=false;
+ const fin=()=>{if(!done){done=true;selesai();}};
+ a.onended=fin;a.onerror=()=>suaraSynth(teks,pitch,rate,fin);
+ a.play().then(()=>{diag.suara=true;}).catch(()=>suaraSynth(teks,pitch,rate,fin));
+ setTimeout(fin,14000);
+}
+function jalankan(item){
+ bicara=item;diag.bicara=item.jenis;diag.log.push(item.jenis+':'+item.nama+':'+item.teks);
+ const gen=++genBicara;
+ tampil(item.nama,item.teks);
+ WARGA.forEach(w=>{w.bicara=(w.id===item.pembicara);if(w.id!==item.pembicara)w.chip.classList.remove('on');});
+ if(item.chip&&item.pembicara){const w=WARGA.find(x=>x.id===item.pembicara);if(w){w.chip.querySelector('img').src=item.chip.avatar||'';w.chip.querySelector('span').textContent=item.chip.nama;w.chip.classList.add('on');}}
+ const mulaiBicara=Date.now();
+ const selesai=()=>{if(gen!==genBicara)return;const sisa=Math.max(0,Math.min(9000,1800+item.teks.length*62)-(Date.now()-mulaiBicara));setTimeout(()=>{if(gen!==genBicara)return;bicara=null;diag.bicara='-';WARGA.forEach(w=>w.bicara=false);sembunyi();setTimeout(berikutnya,350);},sisa);};
+ if(item.mp3)putarMp3(item.mp3,item.teks,item.pitch,item.rate,selesai);
+ else suaraSynth(item.teks,item.pitch,item.rate,selesai);
+}
+function berikutnya(){if(bicara||!aktif)return;const it=antre.shift();if(it)jalankan(it);}
+function potongIdle(){
+ if(bicara&&bicara.jenis==='idle'){genBicara++;if(audioSekarang)audioSekarang.pause();if('speechSynthesis' in window)speechSynthesis.cancel();bicara=null;}
+ antre=antre.filter(a=>a.jenis!=='idle');
+}
+function masuk(item,prioritas){
+ if(prioritas){potongIdle();antre.unshift(item);}else antre.push(item);
+ berikutnya();
+}
+const SAPA=['Selamat datang {n}, duduk dulu, kopi tengah malamnya baru diseduh.','Halo {n}, terima kasih sudah mampir ke warung kopi kami.','Selamat malam {n}, silakan curhat, Hakim mendengarkan.'];
+const JAWAB=[
+ [/putus|patah hati|mantan|pacar/i,'Soal hati memang berat. Tarik napas dulu, minum kopinya pelan-pelan. Yang pergi biar pergi, harga dirimu jangan ikut pergi.'],
+ [/capek|lelah|kerja|lembur/i,'Capekmu valid. Istirahat bukan malas, itu cara badanmu minta dirawat. Malam ini pelan saja.'],
+ [/uang|duit|miskin|gaji|utang/i,'Soal uang memang bikin kepala penuh. Satu-satu dulu, yang paling mendesak dibereskan, sisanya menyusul.'],
+ [/sedih|nangis|menangis|galau/i,'Tidak apa-apa sedih malam ini. Ceritakan saja, di warung ini tidak ada yang menertawakan curhat.'],
+ [/kopi|menu|harga/i,'Kopinya ada kopi hitam, kopi susu, teh manis, jahe hangat, indomie, gorengan, pisang bakar. Duduk dulu, pilih yang hangat.'],
+ [/halo|hai|assalamu|selamat/i,'Halo juga, selamat malam. Senang kamu mampir. Mau curhat apa malam ini?']];
+function jawabKomentar(teks){
+ for(const [re,j] of JAWAB)if(re.test(teks))return j;
+ return 'Hakim dengar curhatmu. Ceritakan pelan-pelan, malam masih panjang dan kopinya masih hangat.';
+}
+function prosesEvent(ev){
+ diag.event++;terakhirPenonton=Date.now();
+ const nama=(ev.name||ev.user||'Penonton').toString().slice(0,40);
+ const avatar=(ev.avatarUrl||ev.avatar||'').toString();
+ const avatarAman=/^https:\/\/[^/]*(tiktokcdn|fbcdn|facebook)\.(com|net)\//i.test(avatar)?avatar:'';
+ if(ev.kind==='join'||ev.kind==='follow'){
+   const kunci=(ev.user||nama).toLowerCase();if(disapa.has(kunci))return;disapa.add(kunci);
+   const teks=SAPA[Math.floor(Math.random()*SAPA.length)].replace('{n}',nama);
+   masuk({jenis:'join',nama:'Hakim',teks,pembicara:'hakim',pitch:.62,rate:.95,chip:{nama,avatar:avatarAman}},true);
+ }else if(ev.kind==='comment'&&ev.text){
+   const w=WARGA[giliranBaca++%WARGA.length];w.tx=40;w.ty=67;w.diamSampai=Date.now()+9000;
+   masuk({jenis:'komentar',nama:w.nama+' membacakan '+nama,teks:ev.text.toString().slice(0,180),pembicara:w.id,pitch:w.pitch,rate:w.rate,chip:{nama,avatar:avatarAman}},true);
+   masuk({jenis:'jawab',nama:'Hakim',teks:jawabKomentar(ev.text),pembicara:'hakim',pitch:.62,rate:.95},false);
+ }else if(ev.kind==='gift'){
+   masuk({jenis:'gift',nama:'Hakim',teks:'Terima kasih '+nama+' untuk hadiahnya. Semoga rezekimu lancar malam ini.',pembicara:'hakim',pitch:.62,rate:.95,chip:{nama,avatar:avatarAman}},true);
+ }else if(ev.kind==='share'){
+   masuk({jenis:'share',nama:'Hakim',teks:'Terima kasih '+nama+' sudah membagikan live ini.',pembicara:'hakim',pitch:.62,rate:.95},true);
+ }
+}
+window.__inject=ev=>prosesEvent(ev);
+async function poll(){
+ try{
+  const live=location.search.includes('live=1');
+  const url=(live?'https://raw.githubusercontent.com/dandelionz3/hakim-ai-stage/main/events-kopi.json':'events-kopi.json')+'?t='+Date.now();
+  const r=await fetch(url,{cache:'no-store'});const data=await r.json();
+  const evs=Array.isArray(data)?data:(data.events||[]);
+  for(const ev of evs){const id=String(ev.id||JSON.stringify(ev));if(!terlihat.has(id)){terlihat.add(id);if(aktif)prosesEvent(ev);}}
+ }catch(e){}
+ setTimeout(poll,1200);
+}
+const IDLE=[
+ ['hakim','Hakim','Malam makin larut, kopi makin jujur. Siapa yang mau curhat duluan?'],
+ ['rian','Bang Rian','Orderan terakhir tadi jauh, Pak. Untung kopinya masih hangat.'],
+ ['lastri','Bu Lastri','Belanjaan sudah lengkap, tinggal hati yang belum tenang ini.'],
+ ['fajar','Fajar','Tugas kuliah menumpuk, tapi kopi dulu biar kepala jernih.'],
+ ['karso','Mbah Karso','Zaman dulu warung kopi itu tempat orang saling mendengar, Nak.'],
+ ['hakim','Hakim','Di warung ini curhat tidak ditertawakan. Cerita saja pelan-pelan.'],
+ ['rian','Bang Rian','Jalanan sepi, angin malam enak buat mikir hidup.'],
+ ['lastri','Bu Lastri','Kadang ibu-ibu juga butuh didengar, bukan cuma disuruh sabar.'],
+ ['fajar','Fajar','Mimpi saya sederhana, lulus tepat waktu dan membahagiakan orang tua.'],
+ ['karso','Mbah Karso','Hidup itu seperti kopi pahit, Nak. Dinikmati pelan-pelan jadi nikmat.'],
+ ['hakim','Hakim','Yang baru bergabung, ketik curhatmu. Hakim bacakan dan jawab.'],
+ ['rian','Bang Rian','Itu mimpi yang bagus, Pak. Saya ikut mendoakan.']];
+let idleIdx=0,idleAcak=[];
+function jadwalIdle(){
+ setTimeout(()=>{
+  if(aktif&&!bicara&&antre.length===0&&Date.now()-terakhirPenonton>20000){
+   if(!idleAcak.length)idleAcak=IDLE.map((_,i)=>i).sort(()=>Math.random()-.5);
+   const [id,nama,teks]=IDLE[idleAcak.pop()];
+   const w=WARGA.find(x=>x.id===id);
+   masuk({jenis:'idle',nama,teks,pembicara:id,mp3:'suara-kopi/'+id+'-'+IDLE.findIndex(a=>a[2]===teks)+'.mp3',pitch:id==='hakim'?.62:(w?w.pitch:1),rate:id==='hakim'?.95:(w?w.rate:1)},false);
+  }
+  jadwalIdle();
+ },4000);
+}
+const MUSIK=[...Array(10)].map((_,i)=>'musik-kopi/dangdut'+(i+1)+'.mp3')
+ .concat([...Array(5)].map((_,i)=>'musik-kopi/dj'+(i+1)+'.mp3'))
+ .concat([...Array(5)].map((_,i)=>'musik-kopi/lofi'+(i+1)+'.mp3'))
+ .concat([...Array(5)].map((_,i)=>'musik-kopi/popjawa'+(i+1)+'.mp3'));
+let antreMusik=[],musikEl=new Audio();musikEl.volume=.5;musikEl.preload='auto';
+function putarMusik(){
+ if(!antreMusik.length)antreMusik=MUSIK.slice().sort(()=>Math.random()-.5);
+ musikEl.src=antreMusik.pop();
+ musikEl.play().then(()=>{diag.musik='playing:'+musikEl.src.split('/').pop();}).catch(()=>{diag.musik='pause';});
+}
+musikEl.onended=putarMusik;
+function mulai(){
+ if(aktif)return;aktif=true;document.getElementById('ketuk').classList.add('off');
+ putarMusik();terakhirPenonton=Date.now()-25000;
+}
+document.getElementById('ketuk').addEventListener('click',mulai);
+stage.addEventListener('click',()=>{if(aktif&&musikEl.paused)putarMusik();});
+if(location.search.includes('live=1')||location.search.includes('test=1'))mulai();
+let t0=performance.now();
+function gerak(now){
+ const t=(now-t0)/1000;
+ hakimEl.style.transform='translate(-50%,-100%) translateX('+(Math.sin(t*.45)*1.1)+'cqw) translateY('+(Math.sin(t*1.3)*.35)+'cqw) rotate('+(Math.sin(t*.6)*1.1)+'deg)';
+ WARGA.forEach((w,i)=>{
+  if(!w.bicara&&now>w.diamSampai&&Math.hypot(w.tx-w.x,w.ty-w.y)<.4&&Math.random()<.004){
+   w.tx=2+Math.random()*76;w.ty=66+Math.random()*5;w.diamSampai=now+2000+Math.random()*5000;
+  }
+  const dx=w.tx-w.x,dy=w.ty-w.y,d=Math.hypot(dx,dy);
+  if(d>.15&&!w.bicara){const s=Math.min(d,.045);w.x+=dx/d*s;w.y+=dy/d*s;w.jalan=true;}else w.jalan=false;
+  WARGA.forEach(o=>{if(o!==w&&Math.abs(o.x-w.x)<17&&Math.abs(o.y-w.y)<3){w.x+=w.x<o.x?-.06:.06;}});
+  const bob=w.jalan?Math.abs(Math.sin(t*5+w.fase))*.7:Math.sin(t*1.4+w.fase)*.18;
+  const miring=w.jalan?Math.sin(t*5+w.fase)*2.2:Math.sin(t*1.1+w.fase)*.8;
+  const flip=dx<-.5?-1:1;
+  w.el.style.left=w.x+'%';w.el.style.top=w.y+'%';
+  w.el.style.transform='translateY('+(-bob)+'cqw) rotate('+miring+'deg)';
+  w.el.querySelector('img:last-child').style.transform='scaleX('+flip+')';
+  w.el.style.zIndex=6+Math.round(w.y);
+ });
+ requestAnimationFrame(gerak);
+}
+requestAnimationFrame(gerak);
+poll();jadwalIdle();
+if('speechSynthesis' in window)speechSynthesis.getVoices();
+</script>
+</body>
+</html>
