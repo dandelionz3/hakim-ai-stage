@@ -249,8 +249,10 @@ window.__inject=ev=>prosesEvent(ev);
 async function poll(){
  try{
   const live=location.search.includes('live=1');
-  const url=(live?'https://raw.githubusercontent.com/dandelionz3/hakim-ai-stage/main/events-kopi.json':'events-kopi.json')+'?t='+Date.now();
-  const r=await fetch(url,{cache:'no-store'});const data=await r.json();
+  const urls=live?['https://raw.githubusercontent.com/dandelionz3/hakim-ai-stage/main/events-kopi.json','https://dandelionz3.github.io/hakim-ai-stage/events-kopi.json']:['events-kopi.json'];
+  let data=null;
+  for(const u of urls){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(r.ok){data=await r.json();break;}}catch(e){}}
+  if(!data)throw new Error('events gagal dimuat');
   const evs=Array.isArray(data)?data:(data.events||[]);
   for(const ev of evs){const id=String(ev.id||JSON.stringify(ev));if(!terlihat.has(id)){terlihat.add(id);if(aktif)prosesEvent(ev);}}
  }catch(e){}
@@ -425,16 +427,8 @@ function buatHakim(){
  const w=wajah(kepala,.60,0x35a6ec,{mataBesar:1.35});
  w.mata.forEach(e=>e.position.z=.56);w.mulutTutup.position.z=.62;w.mulutBuka.position.z=.64;
  Object.assign(rig,w);
- // Topi polisi 3D: mahkota + kubah + pita kotak-kotak emas/navy + lidah + lencana
- const topi=new THREE.Group();topi.position.set(0,.52,.02);topi.rotation.x=-.05;kepala.add(topi);
- taruh(topi,silinder(.58,.64,.42,0x1d2b4a),0,.20,0);
- taruh(topi,bola(.58,0x24365e,1.08,.5,1.02),0,.42,0);
- const pita=new THREE.Mesh(new THREE.CylinderGeometry(.65,.66,.17,32,1,true),
-  new THREE.MeshStandardMaterial({map:TEX_PITA,roughness:.85,metalness:.02}));
- taruh(topi,pita,0,.02,0);
- taruh(topi,bola(.50,0x141f38,1.05,.16,.85),0,-.06,.42); // lidah topi
- const lb=silinder(.13,.13,.06,0xf2c63c,6);taruh(topi,lb,0,.24,.60,Math.PI/2-.25);
- rig.tinggiKepala=1.86+.10;rig.jarakLabel=1.18;
+ // Topi Hakim dicopot (perintah user 26 Des 2026): kepala robot biru polos, sama TikTok.
+ rig.tinggiKepala=1.86+.10;rig.jarakLabel=.92;
  return rig;
 }
 function buatRian(){
