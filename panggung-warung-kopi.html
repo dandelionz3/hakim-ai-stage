@@ -42,13 +42,21 @@ html,body{height:100%;background:#0b1630;overflow:hidden}
 <div id="ketuk">KETUK UNTUK SUARA</div>
 </div></div>
 <script>
+/* SUARA — jalur sama TikTok (warung-kopi-tengah-malam): SEMUA mp3 pra-rekam TTS avocado
+   di suara-kopi/, TANPA speechSynthesis. Teks komentar bebas TIDAK dibacakan verbatim:
+   tampil di papan + chip, warga bunyi baris nimbrung mp3 bergiliran, Hakim jawab mp3 topik.
+   Voice ID tetap per karakter (26 Des 2026):
+   Hakim avocado_v2:magnus | Bang Rian avocado_v2:vg_id_m41 | Bu Lastri avocado_v2:vg_id_f32
+   Fajar avocado_v2:vg_id_m22 | Mbah Karso avocado_v2:hubert (serak, speed 90).
+   Katalog: idle 12 (nama lama), nimbrung 4/warga, jawab 14 topik x2, join/gift/share Hakim x3.
+   mp3 hilang/gagal = diam (papan tetap tampil), tidak ada fallback synth. */
 const stage=document.getElementById('stage'),papan=document.getElementById('papan'),pNama=papan.querySelector('.nama'),pIsi=papan.querySelector('.isi');
 // Posisi persis TikTok: fx 0..1 kiri->kanan, fy 0..1 atas->bawah, kaki warga di AREA depan etalase.
 const WARGA=[
- {id:'rian',nama:'Bang Rian',pitch:.95,rate:1.02,fx:.14,fy:.945,skala:1.0,seed:3.1,etalase:[.30,.862],kecepatan:.042},
- {id:'lastri',nama:'Bu Lastri',pitch:1.25,rate:.98,fx:.34,fy:.955,skala:.97,seed:5.3,etalase:[.42,.858],kecepatan:.042},
- {id:'fajar',nama:'Fajar',pitch:1.1,rate:1.05,fx:.50,fy:.945,skala:1.0,seed:7.9,etalase:[.52,.862],kecepatan:.042},
- {id:'karso',nama:'Mbah Karso',pitch:.72,rate:.88,fx:.63,fy:.955,skala:.95,seed:9.4,etalase:[.60,.866],kecepatan:.028}];
+ {id:'rian',nama:'Bang Rian',fx:.14,fy:.945,skala:1.0,seed:3.1,etalase:[.30,.862],kecepatan:.042},
+ {id:'lastri',nama:'Bu Lastri',fx:.34,fy:.955,skala:.97,seed:5.3,etalase:[.42,.858],kecepatan:.042},
+ {id:'fajar',nama:'Fajar',fx:.50,fy:.945,skala:1.0,seed:7.9,etalase:[.52,.862],kecepatan:.042},
+ {id:'karso',nama:'Mbah Karso',fx:.63,fy:.955,skala:.95,seed:9.4,etalase:[.60,.866],kecepatan:.028}];
 WARGA.forEach(w=>{
  w.tx=w.fx;w.ty=w.fy;w.vx=0;w.vy=0;w.rotY=0;w.fase=0;w.langkah=0;w.bicaraAmp=0;w.mulut=0;w.bicara=false;
  w.diamSampai=performance.now()+2500+Math.random()*4500;w.hadapKameraSampai=0;
@@ -65,7 +73,7 @@ function taruhLabel(el,cxPersen,atasPersen){
  return el.offsetHeight/sh*100;
 }
 let aktif=false,antre=[],bicara=null,terakhirPenonton=0,giliranBaca=0,disapa=new Set(),terlihat=new Set(),audioSekarang=null,genBicara=0;
-const diag={event:0,bicara:'-',musik:'pause',suara:false,log:[]};
+const diag={event:0,bicara:'-',musik:'pause',suara:false,log:[],putar:[]};
 window.__diag=diag;
 function tampil(nama,teks){
  pNama.textContent=nama;pIsi.textContent=teks;papan.classList.add('on');
@@ -79,21 +87,11 @@ function tampil(nama,teks){
  }
 }
 function sembunyi(){papan.classList.remove('on');WARGA.forEach(w=>w.chip.classList.remove('on'));}
-function suaraSynth(teks,pitch,rate,selesai){
- if(!('speechSynthesis' in window)){setTimeout(selesai,Math.min(6000,900+teks.length*55));return;}
- speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(teks);u.lang='id-ID';u.pitch=pitch;u.rate=rate;u.volume=1;
- const v=speechSynthesis.getVoices().find(v=>/^id/i.test(v.lang))||speechSynthesis.getVoices()[0];
- if(v)u.voice=v;
- let done=false;const fin=()=>{if(!done){done=true;selesai();}};
- u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
- setTimeout(fin,Math.min(12000,2500+teks.length*110));
-}
-function putarMp3(file,teks,pitch,rate,selesai){
+function putarMp3(file,selesai){
  const a=new Audio(file);audioSekarang=a;let done=false;
  const fin=()=>{if(!done){done=true;selesai();}};
- a.onended=fin;a.onerror=()=>suaraSynth(teks,pitch,rate,fin);
- a.play().then(()=>{diag.suara=true;}).catch(()=>suaraSynth(teks,pitch,rate,fin));
+ a.onended=fin;a.onerror=fin; // mp3 hilang = diam, papan tetap tampil sampai durasi minimum
+ a.play().then(()=>{diag.suara=true;diag.putar.push(file);}).catch(fin);
  setTimeout(fin,14000);
 }
 function jalankan(item){
@@ -105,29 +103,115 @@ function jalankan(item){
  if(item.chip&&item.pembicara){const w=WARGA.find(x=>x.id===item.pembicara);if(w){w.chip.querySelector('img').src=item.chip.avatar||'';w.chip.querySelector('span').textContent=item.chip.nama;w.chip.classList.add('on');}}
  const mulaiBicara=Date.now();
  const selesai=()=>{if(gen!==genBicara)return;const sisa=Math.max(0,Math.min(9000,1800+item.teks.length*62)-(Date.now()-mulaiBicara));setTimeout(()=>{if(gen!==genBicara)return;bicara=null;diag.bicara='-';hakim.bicara=false;WARGA.forEach(w=>w.bicara=false);sembunyi();setTimeout(berikutnya,350);},sisa);};
- if(item.mp3)putarMp3(item.mp3,item.teks,item.pitch,item.rate,selesai);
- else suaraSynth(item.teks,item.pitch,item.rate,selesai);
+ if(item.mp3)putarMp3(item.mp3,selesai);
+ else setTimeout(selesai,1200);
 }
 function berikutnya(){if(bicara||!aktif)return;const it=antre.shift();if(it)jalankan(it);}
 function potongIdle(){
- if(bicara&&bicara.jenis==='idle'){genBicara++;if(audioSekarang)audioSekarang.pause();if('speechSynthesis' in window)speechSynthesis.cancel();bicara=null;hakim.bicara=false;WARGA.forEach(w=>w.bicara=false);}
+ if(bicara&&bicara.jenis==='idle'){genBicara++;if(audioSekarang)audioSekarang.pause();bicara=null;hakim.bicara=false;WARGA.forEach(w=>w.bicara=false);}
  antre=antre.filter(a=>a.jenis!=='idle');
 }
 function masuk(item,prioritas){
  if(prioritas){potongIdle();antre.unshift(item);}else antre.push(item);
  berikutnya();
 }
-const SAPA=['Selamat datang {n}, duduk dulu, kopi tengah malamnya baru diseduh.','Halo {n}, terima kasih sudah mampir ke warung kopi kami.','Selamat malam {n}, silakan curhat, Hakim mendengarkan.'];
-const JAWAB=[
- [/putus|patah hati|mantan|pacar/i,'Soal hati memang berat. Tarik napas dulu, minum kopinya pelan-pelan. Yang pergi biar pergi, harga dirimu jangan ikut pergi.'],
- [/capek|lelah|kerja|lembur/i,'Capekmu valid. Istirahat bukan malas, itu cara badanmu minta dirawat. Malam ini pelan saja.'],
- [/uang|duit|miskin|gaji|utang/i,'Soal uang memang bikin kepala penuh. Satu-satu dulu, yang paling mendesak dibereskan, sisanya menyusul.'],
- [/sedih|nangis|menangis|galau/i,'Tidak apa-apa sedih malam ini. Ceritakan saja, di warung ini tidak ada yang menertawakan curhat.'],
- [/kopi|menu|harga/i,'Kopinya ada kopi hitam, kopi susu, teh manis, jahe hangat, indomie, gorengan, pisang bakar. Duduk dulu, pilih yang hangat.'],
- [/halo|hai|assalamu|selamat/i,'Halo juga, selamat malam. Senang kamu mampir. Mau curhat apa malam ini?']];
-function jawabKomentar(teks){
- for(const [re,j] of JAWAB)if(re.test(teks))return j;
- return 'Hakim dengar curhatmu. Ceritakan pelan-pelan, malam masih panjang dan kopinya masih hangat.';
+const NIMBRUNG={
+ rian:[
+  "Wah, ada curhat masuk nih. Pak Hakim, ini kayaknya perlu didengar baik-baik.",
+  "Nah, ini dia. Sini duduk dulu, kopinya saya pesankan yang hangat.",
+  "Dengar itu, Pak. Malam-malam begini memang paling jujur kalau lagi curhat.",
+  "Saya yang di jalan saja ikut kepikiran. Pak Hakim, tolong dijawab ya."],
+ lastri:[
+  "Aduh, Nak, sini cerita pelan-pelan. Ibu dengarkan sambil ngopi.",
+  "Itu curhatnya kerasa banget. Pak Hakim, jangan dibiarkan menggantung ya.",
+  "Sudah, jangan ditahan sendiri. Di warung ini semua boleh cerita.",
+  "Ibu ikut sedih dengarnya. Semoga habis ini hatinya agak lega."],
+ fajar:[
+  "Wah, ini kerasa banget. Pak Hakim, kasih pencerahan dong.",
+  "Curhatnya masuk. Saya juga sering kepikiran hal yang sama tengah malam.",
+  "Nah, ini yang banyak orang pendam. Ditunggu jawabannya, Pak.",
+  "Santai, di sini tidak ada yang menghakimi. Cerita saja terus."],
+ karso:[
+  "Hmm, curhat orang muda memang begitu. Dengarkan dulu, Hakim.",
+  "Zaman Mbah dulu juga begitu, Nak. Sini, kopinya diminum dulu.",
+  "Pelan-pelan saja ceritanya. Malam masih panjang, warung belum tutup.",
+  "Yang begini jangan dipendam. Bagus kamu berani cerita."]};
+const JAWAB_TEKS={
+ putus:[
+  "Soal putus memang perih. Tapi dengar, yang pergi itu orangnya, bukan harga dirimu. Malam ini sedih dulu tidak apa-apa.",
+  "Patah hati tidak sembuh karena dipaksa lupa. Pelan-pelan saja, satu hari satu langkah. Kopinya diminum, hatinya dirawat."],
+ cinta:[
+  "Cinta yang sehat itu tidak membuatmu mengemis perhatian. Kalau harus mengejar terus, mungkin yang kamu kejar bukan jodoh, tapi luka.",
+  "Soal cinta, jangan cuma tanya dia sayang atau tidak. Tanya juga, kamu tenang atau tidak bersamanya."],
+ kerja:[
+  "Kerja keras itu bagus, tapi badanmu bukan mesin. Rezeki dicari, kesehatan jangan ditukar.",
+  "Kalau pekerjaan membuatmu hilang arah, berhenti sebentar bukan menyerah. Itu namanya mengatur napas sebelum lari lagi."],
+ uang:[
+  "Soal uang, bereskan satu yang paling mendesak dulu. Kepala yang penuh tidak bisa menyelesaikan semuanya sekaligus.",
+  "Utang dan kebutuhan memang menekan. Tapi kamu masih di sini, masih berusaha. Itu modal yang tidak kecil."],
+ keluarga:[
+  "Keluarga kadang paling dekat, kadang paling jauh rasanya. Sampaikan baik-baik, jangan menunggu sampai meledak.",
+  "Tidak semua luka dari keluarga harus dibalas. Kadang cukup dijaga jaraknya, hatimu yang diselamatkan."],
+ capek:[
+  "Capekmu valid. Istirahat bukan malas, itu cara badanmu minta dirawat sebelum tumbang.",
+  "Kalau hari ini cuma sanggup bertahan, itu sudah cukup. Besok kita coba lagi pelan-pelan."],
+ sepi:[
+  "Sepi di tengah ramai itu yang paling berat. Tapi malam ini kamu tidak sendiri, ada warung ini menemani.",
+  "Kesepian bukan tanda kamu tidak berharga. Kadang orang baik memang jalannya lebih sunyi."],
+ gagal:[
+  "Gagal sekali bukan berarti gagal selamanya. Yang penting kamu masih mau bangun dan mencoba lagi.",
+  "Jatuh itu bagian dari jalan, bukan akhir jalan. Minum dulu, besok susun langkah baru."],
+ tidur:[
+  "Kalau mata belum mau terpejam, jangan dilawan dengan gelisah. Tarik napas, longgarkan bahu, biarkan pikiran lewat.",
+  "Begadang karena pikiran penuh memang menyiksa. Tulis yang mengganggu di kertas, lalu izinkan dirimu istirahat."],
+ sakit:[
+  "Kalau badan sedang sakit, jangan sok kuat. Istirahat, minum yang hangat, dan periksa kalau tidak membaik.",
+  "Semoga lekas pulih ya. Badan yang sakit itu sedang minta perhatian, bukan minta dipaksa."],
+ sekolah:[
+  "Sekolah memang melelahkan, tapi ilmu yang kamu kumpulkan hari ini jadi bekal yang tidak bisa dicuri orang.",
+  "Nilai jelek sekali bukan vonis masa depan. Yang rajin bangkit biasanya yang sampai paling jauh."],
+ mimpi:[
+  "Mimpi besar memang jalannya panjang. Pecah jadi langkah kecil, kerjakan satu hari ini saja dulu.",
+  "Jangan malu bermimpi sederhana. Hidup yang tenang dan cukup itu juga kemenangan."],
+ syukur:[
+  "Syukur itu bukan menutup mata dari masalah. Syukur itu mengingat, masih ada yang baik di tengah beratnya hari.",
+  "Hari ini mungkin tidak sempurna, tapi kamu masih diberi napas dan kesempatan. Itu layak disyukuri."],
+ umum:[
+  "Hakim dengar curhatmu. Ceritakan pelan-pelan, malam masih panjang dan kopinya masih hangat.",
+  "Terima kasih sudah berani cerita. Di warung ini curhatmu tidak ditertawakan, didengarkan sampai selesai."]};
+const HAKIM_EVENT_TEKS={
+ join:[
+  "Selamat datang di Warung Kopi Tengah Malam. Duduk dulu, kopinya baru diseduh.",
+  "Halo, terima kasih sudah mampir. Silakan curhat, Hakim mendengarkan.",
+  "Selamat malam, yang baru bergabung. Ketik curhatmu, nanti Hakim jawab."],
+ gift:[
+  "Terima kasih untuk hadiahnya. Semoga rezekimu lancar dan hatimu tenang malam ini.",
+  "Hadiahnya diterima dengan senyum. Semoga kebaikanmu kembali berlipat.",
+  "Wah, terima kasih banyak. Warung ini jadi makin hangat karenamu."],
+ share:[
+  "Terima kasih sudah membagikan live ini. Semoga yang datang berikutnya juga dapat ketenangan.",
+  "Sudah dibagikan, terima kasih ya. Makin ramai, makin banyak yang saling menguatkan.",
+  "Terima kasih bantuannya menyebarkan warung kecil ini. Sehat selalu untukmu."]};
+// Urutan penting: 'putus asa' -> gagal sebelum 'putus'; 'mimpi buruk' -> tidur sebelum mimpi.
+const TOPIK=[
+ ['gagal',/putus asa|gagal|bangkrut|menyerah|kalah|jatuh/i],
+ ['putus',/putus|patah hati|mantan|ditinggal|selingkuh/i],
+ ['sakit',/sakit|demam|pusing|flu|batuk|rumah sakit/i],
+ ['tidur',/tidur|begadang|insomnia|ngantuk|mimpi buruk/i],
+ ['uang',/uang|duit|gaji|utang|hutang|miskin|bokek|tagihan/i],
+ ['sekolah',/sekolah|kuliah|tugas|ujian|skripsi|guru|dosen|nilai/i],
+ ['keluarga',/keluarga|orang tua|ibu|ayah|anak|istri|suami|kakak|adik|rumah tangga/i],
+ ['sepi',/sepi|sendiri|kesepian|galau|sedih|nangis|menangis/i],
+ ['capek',/capek|lelah|letih|burnout|jenuh/i],
+ ['kerja',/kerja|lembur|bos|kantor|resign|nganggur|phk/i],
+ ['cinta',/cinta|pacar|sayang|jodoh|gebetan|naksir|nikah/i],
+ ['mimpi',/mimpi|cita|impian|target|masa depan/i],
+ ['syukur',/syukur|alhamdulillah|berkah/i]];
+const rotasi={};
+function ambilVarian(kunci,jumlah){const i=(rotasi[kunci]||0)%jumlah;rotasi[kunci]=i+1;return i;}
+function topikKomentar(teks){
+ for(const [topik,re] of TOPIK)if(re.test(teks))return topik;
+ return 'umum';
 }
 function prosesEvent(ev){
  diag.event++;terakhirPenonton=Date.now();
@@ -136,16 +220,22 @@ function prosesEvent(ev){
  const avatarAman=/^https:\/\/[^/]*(tiktokcdn|fbcdn|facebook)\.(com|net)\//i.test(avatar)?avatar:'';
  if(ev.kind==='join'||ev.kind==='follow'){
    const kunci=(ev.user||nama).toLowerCase();if(disapa.has(kunci))return;disapa.add(kunci);
-   const teks=SAPA[Math.floor(Math.random()*SAPA.length)].replace('{n}',nama);
-   masuk({jenis:'join',nama:'Hakim',teks,pembicara:'hakim',pitch:.62,rate:.95,chip:{nama,avatar:avatarAman}},true);
+   const i=ambilVarian('join',HAKIM_EVENT_TEKS.join.length);
+   masuk({jenis:'join',nama:'Hakim menyapa '+nama,teks:HAKIM_EVENT_TEKS.join[i],pembicara:'hakim',mp3:'suara-kopi/hakim-join-'+i+'.mp3'},true);
  }else if(ev.kind==='comment'&&ev.text){
    const w=WARGA[giliranBaca++%WARGA.length];
-   masuk({jenis:'komentar',nama:w.nama+' membacakan '+nama,teks:ev.text.toString().slice(0,180),pembicara:w.id,pitch:w.pitch,rate:w.rate,chip:{nama,avatar:avatarAman}},true);
-   masuk({jenis:'jawab',nama:'Hakim',teks:jawabKomentar(ev.text),pembicara:'hakim',pitch:.62,rate:.95},false);
+   const ni=ambilVarian('nimbrung-'+w.id,NIMBRUNG[w.id].length);
+   // Teks komentar tampil di papan + chip di atas warga; audio = baris nimbrung mp3 warga (bukan verbatim).
+   masuk({jenis:'komentar',nama:nama,teks:ev.text.toString().slice(0,180),pembicara:w.id,mp3:'suara-kopi/nimbrung-'+w.id+'-'+ni+'.mp3',chip:{nama,avatar:avatarAman}},true);
+   const topik=topikKomentar(ev.text.toString());
+   const ji=ambilVarian('jawab-'+topik,JAWAB_TEKS[topik].length);
+   masuk({jenis:'jawab',nama:'Hakim',teks:JAWAB_TEKS[topik][ji],pembicara:'hakim',mp3:'suara-kopi/jawab-'+topik+'-'+ji+'.mp3'},false);
  }else if(ev.kind==='gift'){
-   masuk({jenis:'gift',nama:'Hakim',teks:'Terima kasih '+nama+' untuk hadiahnya. Semoga rezekimu lancar malam ini.',pembicara:'hakim',pitch:.62,rate:.95,chip:{nama,avatar:avatarAman}},true);
+   const i=ambilVarian('gift',HAKIM_EVENT_TEKS.gift.length);
+   masuk({jenis:'gift',nama:'Terima kasih, '+nama,teks:HAKIM_EVENT_TEKS.gift[i],pembicara:'hakim',mp3:'suara-kopi/hakim-gift-'+i+'.mp3'},true);
  }else if(ev.kind==='share'){
-   masuk({jenis:'share',nama:'Hakim',teks:'Terima kasih '+nama+' sudah membagikan live ini.',pembicara:'hakim',pitch:.62,rate:.95},true);
+   const i=ambilVarian('share',HAKIM_EVENT_TEKS.share.length);
+   masuk({jenis:'share',nama:'Terima kasih, '+nama,teks:HAKIM_EVENT_TEKS.share[i],pembicara:'hakim',mp3:'suara-kopi/hakim-share-'+i+'.mp3'},true);
  }
 }
 window.__inject=ev=>prosesEvent(ev);
@@ -178,8 +268,7 @@ function jadwalIdle(){
   if(aktif&&!bicara&&antre.length===0&&Date.now()-terakhirPenonton>20000){
    if(!idleAcak.length)idleAcak=IDLE.map((_,i)=>i).sort(()=>Math.random()-.5);
    const idx=idleAcak.pop();const [id,nama,teks]=IDLE[idx];
-   const w=WARGA.find(x=>x.id===id);
-   masuk({jenis:'idle',nama,teks,pembicara:id,mp3:'suara-kopi/'+id+'-'+idx+'.mp3',pitch:id==='hakim'?.62:(w?w.pitch:1),rate:id==='hakim'?.95:(w?w.rate:1)},false);
+   masuk({jenis:'idle',nama,teks,pembicara:id,mp3:'suara-kopi/'+id+'-'+idx+'.mp3'},false);
   }
   jadwalIdle();
  },4000);
@@ -201,7 +290,6 @@ stage.addEventListener('click',()=>{if(aktif&&musikEl.paused)putarMusik();});
 if(location.search.includes('live=1')||location.search.includes('test=1'))mulai();
 poll();jadwalIdle();
 if(location.search.includes('bukti=1'))setTimeout(()=>prosesEvent({kind:'comment',name:'SintaUji',text:'Hakim, aku baru putus pacar, sedih banget malam ini'}),800);
-if('speechSynthesis' in window)speechSynthesis.getVoices();
 </script>
 <script src="three-bundle.js"></script>
 <script>
