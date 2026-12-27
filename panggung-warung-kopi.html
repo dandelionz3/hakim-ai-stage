@@ -16,7 +16,9 @@ html,body{height:100%;background:#0b1630;overflow:hidden}
  background:linear-gradient(180deg,#ffd968 0%,#f7bd3c 55%,#eda92e 100%);
  border:.85cqw solid #6b3410;border-radius:999px;
  box-shadow:inset 0 0 0 .4cqw rgba(255,246,200,.75),inset 0 -1.4cqw 2cqw rgba(146,82,10,.35),0 .6cqw 1.4cqw rgba(0,0,0,.45);
- color:#4a1f08;font-size:4.6cqw;white-space:nowrap;font-weight:900;letter-spacing:.06em;line-height:1;text-shadow:0 .25cqw 0 rgba(255,240,190,.8)}
+ color:#3a1c07;font-weight:900;line-height:1;flex-direction:column;gap:.7cqw;text-shadow:0 .25cqw 0 rgba(255,240,190,.8)}
+#judul .besar{font-size:6.4cqw;letter-spacing:.04em;white-space:nowrap}
+#judul .kecil{font-size:3.1cqw;background:#5a2c0d;color:#ffe9bd;border-radius:999px;padding:.55cqw 4.2cqw;letter-spacing:.08em}
 /* Papan kayu warung (selalu ada, menyatu latar) fx12-88% fy23.1-31.1% seperti TikTok */
 #papanKayu{position:absolute;left:12%;top:23.1%;width:76%;height:8%;z-index:6;pointer-events:none;
  background:
@@ -43,7 +45,7 @@ html,body{height:100%;background:#0b1630;overflow:hidden}
 <body>
 <div id="wrap"><div id="stage">
 <canvas id="gl"></canvas>
-<div id="judul">WARUNG KOPI 24/7 jam</div>
+<div id="judul"><div class="besar">☕ WARUNG KOPI ☕</div><div class="kecil">— 24 / 7 jam —</div></div>
 <div id="papanKayu"></div>
 <div id="papan"><div class="nama"></div><div class="isi"></div></div>
 <div id="ketuk">KETUK UNTUK SUARA</div>
