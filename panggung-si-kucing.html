@@ -66,8 +66,8 @@ function tick(now){motion.update(now);const dt=Math.min(50,now-last);last=now;
  if(walking){const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy),sp=dt*.0045;step+=dt*.011;
   if(d<.4){walking=false}else{x+=dx/d*sp;y+=dy/d*sp}
   cat.style.left=x+'%';cat.style.top=(y-Math.abs(Math.sin(step))*.7)+'%';cat.style.transform=`rotate(${Math.sin(step)*2.2}deg)`;
-  set('ParamArmL',Math.sin(step)*6);set('ParamArmR',-Math.sin(step)*6);
-  set('ParamElbowL',3+Math.sin(step)*3);set('ParamElbowR',3-Math.sin(step)*3);set('ParamBodyAngleZ',Math.sin(step)*2);
+  set('ParamArmL',Math.sin(step)*2.5);set('ParamArmR',-Math.sin(step)*2.5); // ayun sempit: kedua paw selalu kelihatan utuh, tidak hilang ke belakang badan
+  set('ParamElbowL',2+Math.sin(step)*1.2);set('ParamElbowR',2-Math.sin(step)*1.2);set('ParamBodyAngleZ',Math.sin(step)*2);
  }else cat.style.transform=''; // diam: napas+kedip+ayun halus dari motion.update
  if(Date.now()<waveUntil){set('ParamArmPoseR',1);set('ParamArmPoseAngleR',Math.sin(now*.012)*11)}
  else{set('ParamArmPoseR',Date.now()<danceUntil?1:0);set('ParamArmPoseAngleR',Date.now()<danceUntil?Math.sin(now*.01)*11:0)}
