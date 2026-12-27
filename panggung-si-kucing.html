@@ -60,7 +60,8 @@ music.onended=nextTrack;music.onerror=()=>setTimeout(nextTrack,1500);nextTrack()
 setInterval(()=>{if(music.paused&&!music.ended)music.play().catch(()=>{})},4000); // watchdog: lanjut trek sama, jangan potong
 // jalan melangkah seperti manusia, keliling taman luas, tanpa flip
 const spots=[[24,34],[4,38],[42,36],[12,42],[44,41],[24,32]];let si=0,x=24,y=34,tx=24,ty=34,walking=false,step=0,waveUntil=0,danceUntil=0,speaking=false;
-setInterval(()=>{if(!walking&&Date.now()>waveUntil&&Date.now()>danceUntil){si=(si+1)%spots.length;[tx,ty]=spots[si];walking=true}},7000);
+// SEPI = DIAM (perintah user): tidak jalan sendiri; aktif hanya saat join/komentar/gift, sesudahnya diam lagi
+function aktif(){si=(si+1)%spots.length;[tx,ty]=spots[si];walking=true}
 let last=performance.now();
 function tick(now){motion.update(now);const dt=Math.min(50,now-last);last=now;
  if(walking){const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy),sp=dt*.0045;step+=dt*.011;
@@ -68,7 +69,7 @@ function tick(now){motion.update(now);const dt=Math.min(50,now-last);last=now;
   cat.style.left=x+'%';cat.style.top=(y-Math.abs(Math.sin(step))*.7)+'%';cat.style.transform=`rotate(${Math.sin(step)*2.2}deg)`;
   set('ParamArmL',Math.sin(step)*2.5);set('ParamArmR',-Math.sin(step)*2.5); // ayun sempit: kedua paw selalu kelihatan utuh, tidak hilang ke belakang badan
   set('ParamElbowL',2+Math.sin(step)*1.2);set('ParamElbowR',2-Math.sin(step)*1.2);set('ParamBodyAngleZ',Math.sin(step)*2);
- }else cat.style.transform=''; // diam: napas+kedip+ayun halus dari motion.update
+ }else{cat.style.transform='';set('ParamArmL',0);set('ParamArmR',0);set('ParamElbowL',0);set('ParamElbowR',0);set('ParamBodyAngleZ',0)} // diam: hanya napas+kedip halus dari motion.update
  if(Date.now()<waveUntil){set('ParamArmPoseR',1);set('ParamArmPoseAngleR',Math.sin(now*.012)*11)}
  else{set('ParamArmPoseR',Date.now()<danceUntil?1:0);set('ParamArmPoseAngleR',Date.now()<danceUntil?Math.sin(now*.01)*11:0)}
  if(Date.now()<danceUntil){cat.style.transform=`translateY(${-Math.abs(Math.sin(now*.01))*2.2}%) rotate(${Math.sin(now*.01)*4}deg)`;set('ParamArmPoseL',1);set('ParamArmPoseAngleL',-Math.sin(now*.01)*11)}
@@ -89,8 +90,8 @@ function speak(baris,exprName='smile',nama='',gift=''){return new Promise(res=>{
 const TOPIK_KATA=[['capek',/capek|lelah/],['aura',/aura/],['sedih',/sedih|nangis/],['lagu',/lagu|musik/],['cinta',/cinta|pacar|sayang/],['kerja',/kerja|kantor|bos/],['uang',/uang|duit|gaji/],['tidur',/tidur|ngantuk/],['makan',/makan|lapar/],['kucing',/kucing|meong/],['sepi',/sepi|sendiri/],['curhat',/curhat|cerita/]];
 function jawabBaris(text){const t=text.toLowerCase();for(const[k,r]of TOPIK_KATA)if(r.test(t)&&KAT.TOPIK[k])return pick(KAT.TOPIK[k],'t-'+k);return pick(KAT.TOPIK.umum||KAT.VARIAN.lain,'t-umum')}
 async function pump(){if(busy)return;queue.sort((a,b)=>a.p-b.p);const ev=queue.shift();
- if(!ev){if(Date.now()-lastEvent>20000){lastEvent=Date.now();const adegan=KAT.ADEGAN[idleIdx++%KAT.ADEGAN.length];for(const b of adegan)await speak(b)}return}
- lastEvent=Date.now();
+ if(!ev)return; // sepi: diam, tidak ada obrolan idle
+ lastEvent=Date.now();aktif(); // ada penonton: baru jalan + melambai/joget/bicara
  if(ev.kind==='gift'){giftEl.style.display='block';giftEl.querySelector('small').textContent=`${ev.name} • ${ev.gift||'Mawar'}`;danceUntil=Date.now()+4500;await speak(pick(KAT.VARIAN.gift,'gift'),'surprised',ev.name,ev.gift||'Mawar');giftEl.style.display='none'}
  else if(ev.kind==='comment'){chip.style.display='flex';chip.querySelector('span').textContent=ev.name;const img=chip.querySelector('img');img.src=ev.avatarUrl||'';img.style.display=ev.avatarUrl?'':'none';await speak(jawabBaris(ev.text||''),'smile',ev.name)}
  else if(ev.kind==='join'&&!seenJoin.has(ev.name)){seenJoin.add(ev.name);waveUntil=Date.now()+3600;await speak(pick(KAT.VARIAN.join,'join'),'smile',ev.name)}
