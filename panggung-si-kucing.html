@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panggung Si Kucing</title>
+<style>*{box-sizing:border-box;margin:0;cursor:none!important}html,body{height:100%;background:#0a1230;overflow:hidden;font-family:system-ui,sans-serif}
+#stage{position:relative;height:min(100vh,177.78vw);aspect-ratio:9/16;margin:auto;overflow:hidden;background:linear-gradient(#0b1e5e 0%,#12307a 38%,#0d3a24 62%,#0a2e1c 100%)}
+#garden{position:absolute;inset:0;width:100%;height:100%}
+#cat{position:absolute;width:46%;aspect-ratio:910/1270;left:27%;top:38%;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.35))}
+#host{position:absolute;right:4%;top:3%;background:rgba(10,16,40,.75);color:#fff;border:1.5px solid #fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px}
+#box{position:absolute;left:6%;right:6%;bottom:9%;background:rgba(13,20,45,.92);border-radius:16px;color:#fff;padding:14px 18px;font-size:19px;line-height:1.35;opacity:0;transition:opacity .2s}
+#box.on{opacity:1}#box b{color:#ffd98a;display:block;font-size:16px;margin-bottom:3px}
+#chip{position:absolute;left:6%;bottom:calc(9% + 118px);background:rgba(13,20,45,.9);color:#fff;border-radius:999px;padding:6px 14px 6px 6px;display:none;align-items:center;gap:8px;font-weight:600}
+#chip img{width:34px;height:34px;border-radius:50%}#gift{position:absolute;right:6%;top:34%;font-size:110px;display:none;text-align:center}
+#gift small{display:block;font-size:18px;color:#fff;font-weight:700;text-shadow:0 2px 4px #000}</style></head><body>
+<div id="stage"><canvas id="garden" width="720" height="1280"></canvas><canvas id="cat" width="910" height="1270"></canvas>
+<div id="host">Host AI</div><div id="chip"><img alt=""><span></span></div><div id="gift">🌹<small></small></div>
+<div id="box"><b>Si Kucing</b><span id="txt"></span></div></div>
+<script>
+// Taman malam sama TikTok: bulan, lampu gantung, lentera, pagar, karpet paw, pergola+balon hati, bunga
+const g=document.getElementById('garden').getContext('2d');
+function garden(t){const W=720,H=1280;let sky=g.createLinearGradient(0,0,0,H*.65);sky.addColorStop(0,'#0a1a55');sky.addColorStop(1,'#173a8a');g.fillStyle=sky;g.fillRect(0,0,W,H*.66);
+g.fillStyle='#fff';for(let i=0;i<90;i++){g.globalAlpha=.4+((i*37)%60)/100;g.beginPath();g.arc((i*173)%W,(i*211)%620,2.2,0,7);g.fill()}g.globalAlpha=1;
+let mg=g.createRadialGradient(625,215,10,625,215,150);mg.addColorStop(0,'rgba(255,250,220,.95)');mg.addColorStop(.35,'rgba(255,244,200,.35)');mg.addColorStop(1,'transparent');g.fillStyle=mg;g.fillRect(440,40,280,360);
+g.fillStyle='#fff7dc';g.beginPath();g.arc(625,215,62,0,7);g.fill();g.fillStyle='#eadfba';[[605,195,13],[645,235,10],[620,245,7]].forEach(c=>{g.beginPath();g.arc(c[0],c[1],c[2],0,7);g.fill()});
+// pohon kiri
+g.fillStyle='#4a2c14';g.fillRect(8,300,54,560);g.fillStyle='#0c3d24';[[40,190,150],[120,120,110],[-30,300,110]].forEach(c=>{g.beginPath();g.arc(c[0],c[1],c[2],0,7);g.fill()});
+// semak + pagar
+g.fillStyle='#0e4a2a';for(let x=-40;x<W;x+=95){g.beginPath();g.arc(x+50,665,72,0,7);g.fill()}
+g.fillStyle='#5d3a1c';for(let x=0;x<W;x+=46){g.beginPath();g.moveTo(x,690);g.lineTo(x+18,662);g.lineTo(x+36,690);g.lineTo(x+36,790);g.lineTo(x,790);g.fill()}g.fillRect(0,712,W,16);g.fillRect(0,752,W,16);
+// rumput
+let gr=g.createLinearGradient(0,780,0,H);gr.addColorStop(0,'#12502e');gr.addColorStop(1,'#072a18');g.fillStyle=gr;g.fillRect(0,786,W,H-786);
+// lampu taman
+[105,205].forEach(x=>{g.fillStyle='#223';g.fillRect(x,650,7,150);g.fillStyle='#fff3cf';g.fillRect(x-15,618,37,40);g.fillStyle='#3a2a18';g.beginPath();g.moveTo(x-20,618);g.lineTo(x+3,596);g.lineTo(x+26,618);g.fill()});
+// pergola + balon hati kanan
+g.fillStyle='#5d3a1c';g.fillRect(648,470,20,340);g.fillRect(700,470,20,340);g.fillRect(628,452,110,20);
+g.fillStyle='#0e4a2a';g.beginPath();g.arc(680,448,52,0,7);g.fill();
+g.fillStyle='#e8263a';g.beginPath();g.moveTo(688,640);g.bezierCurveTo(620,570,655,500,688,545);g.bezierCurveTo(721,500,756,570,688,640);g.fill();
+// lampu gantung
+g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.beginPath();g.moveTo(0,395);g.quadraticCurveTo(360,475,720,385);g.stroke();
+for(let i=0;i<=14;i++){let x=i*51,y=395+Math.sin(i/14*Math.PI)*52-(i/14)*10;let lg=g.createRadialGradient(x,y,1,x,y,22);lg.addColorStop(0,'rgba(255,246,210,1)');lg.addColorStop(1,'transparent');g.fillStyle=lg;g.beginPath();g.arc(x,y,22,0,7);g.fill();g.fillStyle='#fff6d8';g.beginPath();g.arc(x,y,7,0,7);g.fill()}
+// lentera kertas kiri
+g.strokeStyle='#ddd';g.beginPath();g.moveTo(58,430);g.lineTo(58,505);g.stroke();g.fillStyle='#f6d9a0';g.beginPath();g.ellipse(58,548,42,44,0,0,7);g.fill();g.strokeStyle='#c99a55';for(let i=-2;i<=2;i++){g.beginPath();g.ellipse(58,548+i*15,42-Math.abs(i)*6,8,0,0,7);g.stroke()}
+// karpet paw
+g.fillStyle='#f3e7d3';g.beginPath();g.ellipse(360,985,345,105,0,0,7);g.fill();g.strokeStyle='#d63a3a';g.lineWidth=10;g.stroke();
+g.fillStyle='rgba(232,130,130,.55)';[[180,965],[360,1015],[540,960],[270,1030],[470,1035]].forEach(p=>{g.beginPath();g.ellipse(p[0],p[1],26,17,0,0,7);g.fill();for(let i=-1;i<=1;i++){g.beginPath();g.arc(p[0]+i*22,p[1]-24,8,0,7);g.fill()}});
+// bunga depan
+[[45,1130,'#fff'],[110,1190,'#ffb7d5'],[680,1145,'#fff']].forEach(f=>{g.fillStyle=f[2];for(let i=0;i<6;i++){let a=i/6*6.28;g.beginPath();g.ellipse(f[0]+Math.cos(a)*34,f[1]+Math.sin(a)*34,26,15,a,0,7);g.fill()}g.fillStyle='#f7b731';g.beginPath();g.arc(f[0],f[1],19,0,7);g.fill()});
+requestAnimationFrame(garden)}requestAnimationFrame(garden);
+</script>
+<script type="importmap">{"imports":{"@ikijs/format":"./kucing/format.mjs"}}</script>
+<script type="module">
+import {IkiMotion,IkiPlayer} from "./kucing/engine.mjs";import {loadIkiModel} from "./kucing/format.mjs";
+const model=loadIkiModel(await (await fetch("./kucing/si-kucing.iki")).text());
+const cat=document.getElementById('cat'),player=new IkiPlayer(cat);await player.load(model);
+const motion=new IkiMotion(model,id=>player.getParameter(id),(id,v)=>player.setParameter(id,v));
+const set=(id,v)=>{try{player.setParameter(id,v)}catch(e){}};
+const expr=n=>{try{player.setExpression?.(n)}catch(e){} try{motion.setExpression?.(n)}catch(e){}};
+// musik koplo sama TikTok, tidak dipotong/ducking
+const tracks=[1,2,3,4,5,6,7,8,9,10].map(i=>`musik-kopi/dangdut${i}.mp3`).sort(()=>Math.random()-.5);let ti=0;
+const music=new Audio();music.volume=.45;const playMusic=()=>{music.src=tracks[ti++%tracks.length];music.play().catch(()=>{})};music.onended=playMusic;music.onerror=()=>setTimeout(playMusic,1500);playMusic();
+setInterval(()=>{if(music.paused)playMusic()},4000);
+// jalan melangkah seperti manusia, keliling taman luas, tanpa flip
+const spots=[[27,38],[8,42],[48,40],[18,46],[55,45],[30,36]];let si=0,x=27,y=38,tx=27,ty=38,walking=false,step=0,waveUntil=0,danceUntil=0,speaking=false;
+setInterval(()=>{if(!walking&&Date.now()>waveUntil&&Date.now()>danceUntil){si=(si+1)%spots.length;[tx,ty]=spots[si];walking=true}},7000);
+let last=performance.now();
+function tick(now){motion.update(now);const dt=Math.min(50,now-last);last=now;
+ if(walking){const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy),sp=dt*.0045;step+=dt*.011;
+  if(d<.4){walking=false}else{x+=dx/d*sp;y+=dy/d*sp}
+  cat.style.left=x+'%';cat.style.top=(y-Math.abs(Math.sin(step))*.7)+'%';cat.style.transform=`rotate(${Math.sin(step)*2.2}deg)`;
+  set('ParamArmL',Math.sin(step)*.55);set('ParamArmR',-Math.sin(step)*.55);set('ParamBodyAngleZ',Math.sin(step)*.25);
+ }else{cat.style.transform='';set('ParamArmL',0);set('ParamArmR',0)}
+ if(Date.now()<waveUntil){set('ParamArmPoseR',1);set('ParamArmR',Math.sin(now*.012)*.7)}else set('ParamArmPoseR',0);
+ if(Date.now()<danceUntil){cat.style.transform=`translateY(${-Math.abs(Math.sin(now*.01))*2.2}%) rotate(${Math.sin(now*.01)*4}deg)`;set('ParamArmPoseL',1);set('ParamArmPoseR',1)}
+ else if(Date.now()>=waveUntil){set('ParamArmPoseL',0)}
+ if(speaking)set('ParamMouthOpenY',.35+Math.abs(Math.sin(now*.018))*.6);else set('ParamMouthOpenY',.05);
+ requestAnimationFrame(tick)}requestAnimationFrame(tick);player.start();
+// host: antrean gift>komentar>join, filler hanya sepi
+const box=document.getElementById('box'),txt=document.getElementById('txt'),chip=document.getElementById('chip'),giftEl=document.getElementById('gift');
+const idle=["Malam ini tamannya tenang. Sini cerita, aku dengarkan.","Yang masih melek jam segini, pasti ada yang dipikirkan.","Ekor melingkar itu tandanya aku serius mendengarkan.","Ceritakan harimu, pelan-pelan saja.","Ada yang mau cek aura malam ini? Ketik namamu."];
+let queue=[],busy=false,seenJoin=new Set(),idleIdx=0,lastEvent=Date.now();
+function speak(line,exprName='smile',ms=5200){return new Promise(res=>{busy=true;speaking=true;expr(exprName);txt.textContent=line;box.classList.add('on');
+ try{const u=new SpeechSynthesisUtterance(line);u.lang='id-ID';u.pitch=1.5;u.rate=1.02;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+ setTimeout(()=>{speaking=false;box.classList.remove('on');chip.style.display='none';busy=false;res()},ms)})}
+function answer(name,text){const t=text.toLowerCase();
+ if(/capek|lelah/.test(t))return`${name}, capek itu wajar. Istirahat sebentar, ceritakan yang paling berat hari ini.`;
+ if(/aura/.test(t))return`Aura ${name} malam ini hangat dan tenang, seperti lentera taman ini.`;
+ if(/sedih|nangis/.test(t))return`${name}, sini dekat-dekat. Sedihmu aku temani, tidak usah ditahan sendiri.`;
+ if(/lagu|musik/.test(t))return`Koplo-nya tetap jalan buat ${name}, biar malamnya tidak sepi.`;
+ return`${name}, aku dengar. ${text.slice(0,80)} — lanjutkan, aku menyimak.`}
+async function pump(){if(busy)return;queue.sort((a,b)=>a.p-b.p);const ev=queue.shift();
+ if(!ev){if(Date.now()-lastEvent>20000){lastEvent=Date.now();await speak(idle[idleIdx++%idle.length])}return}
+ lastEvent=Date.now();
+ if(ev.kind==='gift'){giftEl.style.display='block';giftEl.querySelector('small').textContent=`${ev.name} • ${ev.gift||'Mawar'}`;danceUntil=Date.now()+4500;await speak(`Makasih ${ev.name}! ${ev.gift||'Mawar'}-nya bikin tamanku makin terang.`,'surprised',4800);giftEl.style.display='none'}
+ else if(ev.kind==='comment'){chip.style.display='flex';chip.querySelector('span').textContent=ev.name;const img=chip.querySelector('img');img.src=ev.avatarUrl||'';img.style.display=ev.avatarUrl?'':'none';await speak(answer(ev.name,ev.text||''),'smile',6000)}
+ else if(ev.kind==='join'&&!seenJoin.has(ev.name)){seenJoin.add(ev.name);waveUntil=Date.now()+3600;await speak(`Halo ${ev.name}, selamat datang di taman Si Kucing!`,'smile',4200)}
+ pump()}
+setInterval(pump,700);
+let seenEv=new Set();
+async function poll(){try{const evs=await (await fetch('events-kucing.json?t='+Date.now())).json();
+ for(const e of (Array.isArray(evs)?evs:evs.events||[])){const id=e.id||JSON.stringify(e);if(seenEv.has(id))continue;seenEv.add(id);
+  queue.push({...e,p:e.kind==='gift'?0:e.kind==='comment'?1:2})}}catch(e){}setTimeout(poll,3000)}poll();
+window.__kucing={queue,speak};
+</script></body></html>
