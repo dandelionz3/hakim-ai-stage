@@ -1,17 +1,17 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Panggung Si Kucing</title>
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mochi — Panggung Si Kucing</title>
 <style>*{box-sizing:border-box;margin:0;cursor:none!important}html,body{height:100%;background:#0a1230;overflow:hidden;font-family:system-ui,sans-serif}
 #stage{position:relative;height:min(100vh,177.78vw);aspect-ratio:9/16;margin:auto;overflow:hidden;background:linear-gradient(#0b1e5e 0%,#12307a 38%,#0d3a24 62%,#0a2e1c 100%)}
 #garden{position:absolute;inset:0;width:100%;height:100%}
-#cat{position:absolute;width:46%;aspect-ratio:910/1270;left:27%;top:38%;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.35))}
-#host{position:absolute;right:4%;top:3%;background:rgba(10,16,40,.75);color:#fff;border:1.5px solid #fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px}
+#cat{position:absolute;width:52%;aspect-ratio:910/1270;left:24%;top:34%;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.35))}
+#hook{position:absolute;left:4%;right:4%;top:3%;text-align:center;color:#fff;font-weight:900;font-size:clamp(30px,7.2vw,54px);line-height:1.15;text-shadow:0 3px 0 #b8324a,0 6px 18px rgba(0,0,0,.65);letter-spacing:.2px}
 #box{position:absolute;left:6%;right:6%;bottom:9%;background:rgba(13,20,45,.92);border-radius:16px;color:#fff;padding:14px 18px;font-size:19px;line-height:1.35;opacity:0;transition:opacity .2s}
 #box.on{opacity:1}#box b{color:#ffd98a;display:block;font-size:16px;margin-bottom:3px}
 #chip{position:absolute;left:6%;bottom:calc(9% + 118px);background:rgba(13,20,45,.9);color:#fff;border-radius:999px;padding:6px 14px 6px 6px;display:none;align-items:center;gap:8px;font-weight:600}
 #chip img{width:34px;height:34px;border-radius:50%}#gift{position:absolute;right:6%;top:34%;font-size:110px;display:none;text-align:center}
 #gift small{display:block;font-size:18px;color:#fff;font-weight:700;text-shadow:0 2px 4px #000}</style></head><body>
 <div id="stage"><canvas id="garden" width="720" height="1280"></canvas><canvas id="cat" width="910" height="1270"></canvas>
-<div id="host">Host AI</div><div id="chip"><img alt=""><span></span></div><div id="gift">🌹<small></small></div>
-<div id="box"><b>Si Kucing</b><span id="txt"></span></div></div>
+<div id="hook">Mochi sapa kamu!<br>Ketik namamu</div><div id="chip"><img alt=""><span></span></div><div id="gift">🌹<small></small></div>
+<div id="box"><b>Mochi</b><span id="txt"></span></div></div>
 <script>
 // Taman malam sama TikTok: bulan, lampu gantung, lentera, pagar, karpet paw, pergola+balon hati, bunga
 const g=document.getElementById('garden').getContext('2d');
@@ -48,32 +48,36 @@ requestAnimationFrame(garden)}requestAnimationFrame(garden);
 <script type="module">
 import {IkiMotion,IkiPlayer} from "./kucing/engine.mjs";import {loadIkiModel} from "./kucing/format.mjs";
 const model=loadIkiModel(await (await fetch("./kucing/si-kucing.iki")).text());
-const cat=document.getElementById('cat'),player=new IkiPlayer(cat);await player.load(model);
+const cat=document.getElementById('cat'),player=new IkiPlayer(cat);await player.load(model);player.setView({x:0,y:0,width:1040,height:1452}); // margin ekstra: kedua paw utuh di pose ekstrem
 const motion=new IkiMotion(model,id=>player.getParameter(id),(id,v)=>player.setParameter(id,v));
 const set=(id,v)=>{try{player.setParameter(id,v)}catch(e){}};
-const expr=n=>{try{player.setExpression?.(n)}catch(e){} try{motion.setExpression?.(n)}catch(e){}};
-// musik koplo sama TikTok, tidak dipotong/ducking
-const tracks=[1,2,3,4,5,6,7,8,9,10].map(i=>`musik-kopi/dangdut${i}.mp3`).sort(()=>Math.random()-.5);let ti=0;
-const music=new Audio();music.volume=.45;const playMusic=()=>{music.src=tracks[ti++%tracks.length];music.play().catch(()=>{})};music.onended=playMusic;music.onerror=()=>setTimeout(playMusic,1500);playMusic();
-setInterval(()=>{if(music.paused)playMusic()},4000);
+const expr=n=>{try{motion.playExpression(n)}catch(e){}};
+// musik lo-fi 15 trek (generate lokal), acak, tidak dipotong/ducking
+const tracks=['lofi01-senja','lofi02-hujan','lofi03-kopi','lofi04-bulan','lofi05-taman','lofi06-angin','lofi07-lentera','lofi08-embun','lofi09-bintang','lofi10-sungai','lofi11-pagi','lofi12-malam','lofi13-daun','lofi14-awan','lofi15-pulang'].map(n=>`musik-lofi/${n}.mp3`).sort(()=>Math.random()-.5);let ti=0;
+const music=new Audio();music.volume=.45;music.preload='auto';
+const nextTrack=()=>{music.src=tracks[ti++%tracks.length];music.play().catch(()=>{})};
+music.onended=nextTrack;music.onerror=()=>setTimeout(nextTrack,1500);nextTrack();
+setInterval(()=>{if(music.paused&&!music.ended)music.play().catch(()=>{})},4000); // watchdog: lanjut trek sama, jangan potong
 // jalan melangkah seperti manusia, keliling taman luas, tanpa flip
-const spots=[[27,38],[8,42],[48,40],[18,46],[55,45],[30,36]];let si=0,x=27,y=38,tx=27,ty=38,walking=false,step=0,waveUntil=0,danceUntil=0,speaking=false;
+const spots=[[24,34],[4,38],[42,36],[12,42],[44,41],[24,32]];let si=0,x=24,y=34,tx=24,ty=34,walking=false,step=0,waveUntil=0,danceUntil=0,speaking=false;
 setInterval(()=>{if(!walking&&Date.now()>waveUntil&&Date.now()>danceUntil){si=(si+1)%spots.length;[tx,ty]=spots[si];walking=true}},7000);
 let last=performance.now();
 function tick(now){motion.update(now);const dt=Math.min(50,now-last);last=now;
  if(walking){const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy),sp=dt*.0045;step+=dt*.011;
   if(d<.4){walking=false}else{x+=dx/d*sp;y+=dy/d*sp}
   cat.style.left=x+'%';cat.style.top=(y-Math.abs(Math.sin(step))*.7)+'%';cat.style.transform=`rotate(${Math.sin(step)*2.2}deg)`;
-  set('ParamArmL',Math.sin(step)*.55);set('ParamArmR',-Math.sin(step)*.55);set('ParamBodyAngleZ',Math.sin(step)*.25);
- }else{cat.style.transform='';set('ParamArmL',0);set('ParamArmR',0)}
- if(Date.now()<waveUntil){set('ParamArmPoseR',1);set('ParamArmR',Math.sin(now*.012)*.7)}else set('ParamArmPoseR',0);
- if(Date.now()<danceUntil){cat.style.transform=`translateY(${-Math.abs(Math.sin(now*.01))*2.2}%) rotate(${Math.sin(now*.01)*4}deg)`;set('ParamArmPoseL',1);set('ParamArmPoseR',1)}
- else if(Date.now()>=waveUntil){set('ParamArmPoseL',0)}
+  set('ParamArmL',Math.sin(step)*6);set('ParamArmR',-Math.sin(step)*6);
+  set('ParamElbowL',3+Math.sin(step)*3);set('ParamElbowR',3-Math.sin(step)*3);set('ParamBodyAngleZ',Math.sin(step)*2);
+ }else cat.style.transform=''; // diam: napas+kedip+ayun halus dari motion.update
+ if(Date.now()<waveUntil){set('ParamArmPoseR',1);set('ParamArmPoseAngleR',Math.sin(now*.012)*11)}
+ else{set('ParamArmPoseR',Date.now()<danceUntil?1:0);set('ParamArmPoseAngleR',Date.now()<danceUntil?Math.sin(now*.01)*11:0)}
+ if(Date.now()<danceUntil){cat.style.transform=`translateY(${-Math.abs(Math.sin(now*.01))*2.2}%) rotate(${Math.sin(now*.01)*4}deg)`;set('ParamArmPoseL',1);set('ParamArmPoseAngleL',-Math.sin(now*.01)*11)}
+ else{set('ParamArmPoseL',0);set('ParamArmPoseAngleL',0)}
  if(speaking)set('ParamMouthOpenY',.35+Math.abs(Math.sin(now*.018))*.6);else set('ParamMouthOpenY',.05);
  requestAnimationFrame(tick)}requestAnimationFrame(tick);player.start();
 // host: antrean gift>komentar>join, filler hanya sepi
 const box=document.getElementById('box'),txt=document.getElementById('txt'),chip=document.getElementById('chip'),giftEl=document.getElementById('gift');
-const idle=["Malam ini tamannya tenang. Sini cerita, aku dengarkan.","Yang masih melek jam segini, pasti ada yang dipikirkan.","Ekor melingkar itu tandanya aku serius mendengarkan.","Ceritakan harimu, pelan-pelan saja.","Ada yang mau cek aura malam ini? Ketik namamu."];
+const idle=["Malam ini tamannya tenang. Sini cerita, Mochi dengarkan.","Yang masih melek jam segini, pasti ada yang dipikirkan.","Ekor Mochi melingkar, tandanya serius mendengarkan.","Ceritakan harimu ke Mochi, pelan-pelan saja.","Mochi sapa kamu! Ketik namamu, nanti Mochi balas."];
 let queue=[],busy=false,seenJoin=new Set(),idleIdx=0,lastEvent=Date.now();
 function speak(line,exprName='smile',ms=5200){return new Promise(res=>{busy=true;speaking=true;expr(exprName);txt.textContent=line;box.classList.add('on');
  try{const u=new SpeechSynthesisUtterance(line);u.lang='id-ID';u.pitch=1.5;u.rate=1.02;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
@@ -82,14 +86,14 @@ function answer(name,text){const t=text.toLowerCase();
  if(/capek|lelah/.test(t))return`${name}, capek itu wajar. Istirahat sebentar, ceritakan yang paling berat hari ini.`;
  if(/aura/.test(t))return`Aura ${name} malam ini hangat dan tenang, seperti lentera taman ini.`;
  if(/sedih|nangis/.test(t))return`${name}, sini dekat-dekat. Sedihmu aku temani, tidak usah ditahan sendiri.`;
- if(/lagu|musik/.test(t))return`Koplo-nya tetap jalan buat ${name}, biar malamnya tidak sepi.`;
+ if(/lagu|musik/.test(t))return`Lo-fi-nya tetap jalan buat ${name}, biar malamnya tidak sepi.`;
  return`${name}, aku dengar. ${text.slice(0,80)} — lanjutkan, aku menyimak.`}
 async function pump(){if(busy)return;queue.sort((a,b)=>a.p-b.p);const ev=queue.shift();
  if(!ev){if(Date.now()-lastEvent>20000){lastEvent=Date.now();await speak(idle[idleIdx++%idle.length])}return}
  lastEvent=Date.now();
- if(ev.kind==='gift'){giftEl.style.display='block';giftEl.querySelector('small').textContent=`${ev.name} • ${ev.gift||'Mawar'}`;danceUntil=Date.now()+4500;await speak(`Makasih ${ev.name}! ${ev.gift||'Mawar'}-nya bikin tamanku makin terang.`,'surprised',4800);giftEl.style.display='none'}
+ if(ev.kind==='gift'){giftEl.style.display='block';giftEl.querySelector('small').textContent=`${ev.name} • ${ev.gift||'Mawar'}`;danceUntil=Date.now()+4500;await speak(`Makasih ${ev.name}! ${ev.gift||'Mawar'}-nya bikin taman Mochi makin terang.`,'surprised',4800);giftEl.style.display='none'}
  else if(ev.kind==='comment'){chip.style.display='flex';chip.querySelector('span').textContent=ev.name;const img=chip.querySelector('img');img.src=ev.avatarUrl||'';img.style.display=ev.avatarUrl?'':'none';await speak(answer(ev.name,ev.text||''),'smile',6000)}
- else if(ev.kind==='join'&&!seenJoin.has(ev.name)){seenJoin.add(ev.name);waveUntil=Date.now()+3600;await speak(`Halo ${ev.name}, selamat datang di taman Si Kucing!`,'smile',4200)}
+ else if(ev.kind==='join'&&!seenJoin.has(ev.name)){seenJoin.add(ev.name);waveUntil=Date.now()+3600;await speak(`Halo ${ev.name}, Mochi sapa kamu! Selamat datang di taman Mochi.`,'smile',4200)}
  pump()}
 setInterval(pump,700);
 let seenEv=new Set();
