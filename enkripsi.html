@@ -2,12 +2,22 @@
 <body style="font-family:sans-serif;padding:20px">
 <h3>Tempel kode di kotak, klik Enkripsi, salin hasil</h3>
 <textarea id="in" rows="4" cols="60" placeholder="tempel di sini"></textarea><br>
+<button id="paste" style="font-size:20px;padding:10px 30px">Ambil dari clipboard</button>
 <button id="btn" style="font-size:20px;padding:10px 30px">Enkripsi</button><br><br>
 <textarea id="out" rows="6" cols="60" readonly placeholder="hasil"></textarea>
 <script src="sodium-bundle.js"></script>
 <script>
 const KEY_ID="3380204578043523366";
 const PUB="g3TiigJkRXRORQH6OwKy8VbEaybe2GuSz9K+uCulIn0=";
+document.getElementById('paste').onclick=async()=>{
+  const out=document.getElementById('out');
+  try{
+    const t=await navigator.clipboard.readText();
+    if(!t.trim()){out.value='CLIPBOARD KOSONG';return;}
+    document.getElementById('in').value=t.trim();
+    document.getElementById('btn').click();
+  }catch(e){out.value='ERROR CLIPBOARD: '+e.message;}
+};
 document.getElementById('btn').onclick=async()=>{
   const out=document.getElementById('out');
   try{
