@@ -37,4 +37,7 @@ jobs:
           sleep 8
           DETIK=$((MENIT*60))
           DISPLAY=:99 xdotool mousemove 719 1279 || true
-          ffmpeg -f x11grab -video_size 720x1280 -framerate 30 -i :99 -f pulse -i stage.monitor -t $DETIK -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 128k -ar 48000 -ac 2 -f flv "rtmps://live-api-s.facebook.com:443/rtmp/$FB_KEY" 2>ffmpeg.log || tail -20 ffmpeg.log
+          python3 -c "import os; k=os.environ.get('FB_KEY',''); print(f'FB_KEY metadata: len={len(k)} strip_len={len(k.strip())} whitespace={any(c.isspace() for c in k)} url_prefix={k.startswith(chr(114)+chr(116)+chr(109)+chr(112))} underscores={k.count(chr(95))}')"
+          echo "Tujuan: rtmps://live-api-s.facebook.com:443/rtmp/<FB_KEY> halaman=$HALAMAN menit=$MENIT"
+          set -o pipefail
+          ffmpeg -stats_period 10 -f x11grab -video_size 720x1280 -framerate 30 -i :99 -f pulse -i stage.monitor -t $DETIK -c:v libx264 -preset veryfast -b:v 2500k -maxrate 2500k -bufsize 5000k -pix_fmt yuv420p -r 30 -g 60 -c:a aac -b:a 128k -ar 48000 -ac 2 -f flv "rtmps://live-api-s.facebook.com:443/rtmp/$FB_KEY" 2>&1 | tee ffmpeg.log || { echo "FFMPEG GAGAL, 20 baris terakhir:"; tail -20 ffmpeg.log; exit 1; }
