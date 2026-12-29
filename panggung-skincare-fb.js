@@ -695,6 +695,8 @@
         text: e.text || "",
         gift: e.gift || "",
         avatarUrl: e.avatarUrl || "",
+        audioUrl: e.audioUrl || "",
+        answerText: e.answerText || e.teksJawaban || "",
         createdAt: Number(e.createdAt) || Date.now()
       }));
       return { events, lastId: d.length ? Number(d[d.length - 1].id) : 0, sessionId: "fb-skincare" };
@@ -1790,7 +1792,7 @@
               synth?.cancel();
             } catch {}
             audio.pause();
-            akhir(sudahAktivasi() ? "gagal" : "blokir");
+            akhir(t.mp3 && t.jenis !== "idle" ? "gagal" : sudahAktivasi() ? "gagal" : "blokir");
           }, 900);
         };
         cekMulai();
@@ -1801,7 +1803,7 @@
           } catch {}
           audio.pause();
           akhir(mulai ? "bunyi" : "gagal");
-        }, jedaSfx + (t.mp3 ? 16000 : Math.min(20000, (t.teks.length / 11 + 5) * 1000)));
+        }, jedaSfx + (t.mp3 ? 60000 : Math.min(20000, (t.teks.length / 11 + 5) * 1000)));
         const watchdog = setInterval(() => {
           if (selesai || gen !== generasi)
             return;
@@ -1873,7 +1875,7 @@
               ambilMp3(url).catch(() => null);
             audio.onplaying = mulaiBunyi;
             audio.onended = () => akhir("bunyi");
-            audio.onerror = () => akhir(mulai ? "bunyi" : sudahAktivasi() ? "gagal" : "blokir");
+            audio.onerror = () => akhir(mulai ? "bunyi" : "gagal");
             audio.volume = 1;
             audio.muted = false;
             audio.src = cacheMp3.get(url) ?? url;
@@ -2058,7 +2060,7 @@
           t = { ...t, eventIds: idsGabung };
           if (namaGabung.length > 1) {
             const sebutan = `${namaGabung.slice(0, -1).join(", ")} dan ${namaGabung[namaGabung.length - 1]}`;
-            t = { ...t, nama: sebutan, teks: sapaanJoin(sebutan) };
+            t = { ...t, nama: sebutan, teks: sapaanJoin(sebutan), mp3: undefined };
           }
         }
         if (t.jenis === "idle" && t.nomor != null && t.nomor === nomorTerakhirMulai && t.kunci !== kunciTerakhirMulai) {
@@ -2106,6 +2108,10 @@
         }
         if (t.jenis !== "idle" && terakhirHasil === "gagal" && t.cadangan) {
           hapusPending(t);
+        }
+        if (t.jenis !== "idle" && terakhirHasil === "gagal" && t.mp3 && !t.cadangan && !t.sudahSynth) {
+          antrean.unshift({ ...t, mp3: undefined, sudahSynth: true });
+          continue;
         }
         if (t.jenis !== "idle" && terakhirHasil === "gagal" && !t.cadangan) {
           const nomorCadangan = t.jenis === "join" ? 49 : t.jenis === "comment" ? 52 : 53;
@@ -2161,6 +2167,18 @@
       }
       pompa();
     }
+    function urlAudioAman(raw) {
+      const u = String(raw || "").trim();
+      if (!u)
+        return "";
+      if (/^suara-jawaban\/[A-Za-z0-9._-]+\.mp3$/.test(u))
+        return u;
+      if (/^https:\/\/cdn\.jsdelivr\.net\/gh\/dandelionz3\/hakim-ai-stage@[A-Za-z0-9._-]+\/suara-jawaban\/[A-Za-z0-9._-]+\.mp3$/.test(u))
+        return u;
+      if (/^https:\/\/raw\.githubusercontent\.com\/dandelionz3\/hakim-ai-stage\/[A-Za-z0-9._-]+\/suara-jawaban\/[A-Za-z0-9._-]+\.mp3$/.test(u))
+        return u;
+      return "";
+    }
     const isiTerlihatClient = new Map;
     const joinTerlihatClient = new Set;
     function ackBuang(e) {
@@ -2201,25 +2219,30 @@
         im.referrerPolicy = "no-referrer";
         im.src = e.avatarUrl;
       }
+      const audioJawaban = urlAudioAman(e.audioUrl);
+      const teksJawaban = String(e.answerText || "").replace(/https?:\/\/\S+/gi, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+      if (audioJawaban)
+        ambilMp3(audioJawaban).catch(() => null);
       const dasar = {
         nama,
         jenis: e.kind,
         avatarUrl: e.avatarUrl || undefined,
+        mp3: audioJawaban || undefined,
         dibuat: Date.now(),
         kunci: e.id > 0 ? `ev-${e.id}` : `uji-${Date.now()}-${Math.random().toString(36).slice(2)}`,
         eventIds: e.id > 0 ? [e.id] : []
       };
       if (e.kind === "gift") {
-        masukPenonton({ ...dasar, prio: 0, gerakan: "terima", teks: terimaGift(nama, e.gift || "hadiahnya") });
+        masukPenonton({ ...dasar, prio: 0, gerakan: "terima", teks: teksJawaban || terimaGift(nama, e.gift || "hadiahnya") });
       } else if (e.kind === "comment") {
         const gerakan = /haha|wkwk|lucu|ngakak/i.test(e.text) ? "ketawa" : /makasih|terima kasih|thanks/i.test(e.text) ? "terima" : /serum|sunscreen|moisturizer|pelembap|facial wash|produk|spf/i.test(e.text) ? "nunjuk" : "bicara";
-        masukPenonton({ ...dasar, prio: 1, gerakan, teks: jawabKomentar(nama, e.text) });
+        masukPenonton({ ...dasar, prio: 1, gerakan, teks: teksJawaban || jawabKomentar(nama, e.text) });
       } else if (e.kind === "join") {
-        masukPenonton({ ...dasar, prio: 2, gerakan: "melambai", teks: sapaanJoin(nama) });
+        masukPenonton({ ...dasar, prio: 2, gerakan: "melambai", teks: teksJawaban || sapaanJoin(nama) });
       } else if (e.kind === "follow") {
-        masukPenonton({ ...dasar, prio: 2, gerakan: "terima", teks: terimaFollow(nama) });
+        masukPenonton({ ...dasar, prio: 2, gerakan: "terima", teks: teksJawaban || terimaFollow(nama) });
       } else {
-        masukPenonton({ ...dasar, prio: 2, gerakan: "terima", teks: terimaShare(nama) });
+        masukPenonton({ ...dasar, prio: 2, gerakan: "terima", teks: teksJawaban || terimaShare(nama) });
       }
     }
     let kursor = Number(localStorage.getItem(KUNCI_KURSOR));
@@ -2309,7 +2332,7 @@
         return;
       if (Date.now() - pollTerakhirBerhasilMs > 4000)
         pollSekarang();
-      if (jalan && ucapSejakMs && performance.now() - ucapSejakMs > 30000) {
+      if (jalan && ucapSejakMs && performance.now() - ucapSejakMs > 65000) {
         hentikanSuara();
       }
       if (!jalan && !antrean.length && !idleTerjadwal && !terblokirAutoplay) {
@@ -2595,7 +2618,7 @@
           percobaan: x.percobaan ?? 0,
           eventIds: x.eventIds ?? []
         })),
-        tugasKini: tugasKini ? { jenis: tugasKini.jenis, teks: tugasKini.teksBalon ?? tugasKini.teks, cadangan: !!tugasKini.cadangan } : null,
+        tugasKini: tugasKini ? { jenis: tugasKini.jenis, teks: tugasKini.teksBalon ?? tugasKini.teks, cadangan: !!tugasKini.cadangan, mp3: !!tugasKini.mp3, sudahSynth: !!tugasKini.sudahSynth } : null,
         poll: {
           berjalan: pollBerjalan,
           jedaMs: jedaPoll,
