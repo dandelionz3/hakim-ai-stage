@@ -656,10 +656,10 @@
   var longRoadUrl = "musik-skincare/long-road-ahead.mp3";
   var _q = new URLSearchParams(location.search);
   var _eventsOverride = _q.get("events");
-  var _eventsUrl = _eventsOverride || "https://dandelionz3.github.io/hakim-ai-stage/events-skincare.json";
+  var _eventsUrl = _eventsOverride || "https://raw.githubusercontent.com/dandelionz3/hakim-ai-stage/main/events-skincare.json";
   var _cacheEvents = null;
   async function _ambilEvents() {
-    const jeda = _eventsOverride ? 800 : 3500;
+    const jeda = _eventsOverride ? 800 : 1200;
     if (_cacheEvents && Date.now() - _cacheEvents.waktu < jeda)
       return _cacheEvents.daftar;
     let daftar = [];
