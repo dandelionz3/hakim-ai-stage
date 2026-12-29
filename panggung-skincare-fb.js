@@ -656,7 +656,7 @@
   var longRoadUrl = "musik-skincare/long-road-ahead.mp3";
   var _q = new URLSearchParams(location.search);
   var _eventsOverride = _q.get("events");
-  var _eventsUrl = _eventsOverride || "https://raw.githubusercontent.com/dandelionz3/hakim-ai-stage/main/events-skincare.json";
+  var _eventsUrl = _eventsOverride || "https://cdn.jsdelivr.net/gh/dandelionz3/hakim-ai-stage@main/events-skincare.json";
   var _cacheEvents = null;
   async function _ambilEvents() {
     const jeda = _eventsOverride ? 800 : 1200;
