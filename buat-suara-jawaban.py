@@ -4,10 +4,13 @@
 Pakai:
     python3 buat-suara-jawaban.py "Teks jawaban Rina" nama-file.mp3
 
-Hasil: suara-jawaban/nama-file.mp3 (stereo 48 kHz), URL jsDelivr dicetak
-di baris terakhir. Sesudah itu commit+push file mp3-nya, purge jsDelivr,
-baru event komentar dipush dengan field audioUrl=<URL itu> dan
-answerText=<teks yang sama persis>.
+Hasil: suara-jawaban/nama-file.mp3 (stereo 48 kHz), URL audioUrl dicetak
+di baris terakhir. Sesudah itu commit+push file mp3-nya, baru event
+komentar dipush dengan field audioUrl=<URL itu> dan answerText=<teks
+yang sama persis>. Nama file unik per jawaban (raw GitHub cache 5 menit).
+Catatan: jsDelivr @main menolak file baru repo ini (ukuran repo >50 MB,
+403 terverifikasi 29 Des 2026); jsDelivr @<hash-commit> jalan, raw
+GitHub juga jalan dan itu yang dicetak skrip ini.
 """
 import os
 import re
@@ -20,7 +23,7 @@ DIR = Path(__file__).resolve().parent
 KELUAR = DIR / "suara-jawaban"
 VENV_PY = Path.home() / "workspace/tools/tiny-voca-id/.venv/bin/python"
 DIR_TINY = Path.home() / "workspace/tools/tiny-voca-id"
-BASIS_URL = "https://cdn.jsdelivr.net/gh/dandelionz3/hakim-ai-stage@main/suara-jawaban/"
+BASIS_URL = "https://raw.githubusercontent.com/dandelionz3/hakim-ai-stage/main/suara-jawaban/"
 
 
 def nama_aman(raw: str) -> str:
